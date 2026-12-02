@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="ru">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07080c">
@@ -70,6 +71,9 @@
     h1 span { color: transparent; background: linear-gradient(100deg, #f8fafc 6%, #fde68a 44%, var(--amber)); -webkit-background-clip: text; background-clip: text; }
     .lead { max-width: 650px; color: #c1c8d4; font-size: clamp(16px, 1.8vw, 20px); line-height: 1.65; }
     .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 27px; }
+    .play-note { margin-top: 12px; }
+    .play-note a { color: #93c5fd; font-size: 12px; font-weight: 700; text-decoration: none; }
+    .play-note a:hover { color: #bfdbfe; text-decoration: underline; }
     .usp-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 32px; max-width: 700px; }
     .usp { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 13px; background: rgba(15,23,42,.78); }
     .usp-ico { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; border-radius: 8px; color: var(--green); background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.25); font-size: 12px; font-weight: 900; }
@@ -195,7 +199,7 @@
     }
   </style>
 </head>
-<body data-admin-edit="">
+<body>
   <div class="wrap">
     <nav class="nav">
       <a class="brand" href="#top">
@@ -219,15 +223,16 @@
           <h1>Покупай дешевле.<br><span>Продавай дороже.</span></h1>
           <p class="lead">Офлайн-симулятор перекупа: осмотр, торг, ремонт, аукционы и МРЭО. Диагностика, сделки и своя автоимперия.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://www.rustore.ru/catalog/app/com.baryga.game" style="">Скачать в RuStore</a>
-            
-            <a class="btn btn-ghost" href="https://t.me/baryga_game" style="">Telegram</a><a class="btn btn-guide" href="guide.html" style="">📖 База знаний и обучение</a>
+            <a class="btn btn-primary" href="https://www.rustore.ru/catalog/app/com.baryga.game">Скачать в RuStore</a>
+            <a class="btn btn-guide" href="guide.html">📖 База знаний и обучение</a>
+            <a class="btn btn-ghost" href="https://t.me/baryga_game">Telegram</a>
           </div>
+          <div class="play-note"><a href="play/">Нет Android? Играть на iPhone в браузере →</a></div>
           <div class="usp-row" aria-label="Ключевые особенности игры">
-            <div class="usp" style=""><span class="usp-ico">✓</span><div><b>Офлайн</b><span>без постоянной сети</span></div></div>
-            <div class="usp" style=""><span class="usp-ico">✓</span><div><b>Осмотр</b><span>кузов, двигатель, документы</span></div></div>
-            <div class="usp" style=""><span class="usp-ico">✓</span><div><b>Торг</b><span>характер и аргументы</span></div></div>
-            <div class="usp" style=""><span class="usp-ico">✓</span><div><b>Гараж</b><span>ремонт, номера, филиалы</span></div></div>
+            <div class="usp"><span class="usp-ico">✓</span><div><b>Офлайн</b><span>без постоянной сети</span></div></div>
+            <div class="usp"><span class="usp-ico">✓</span><div><b>Осмотр</b><span>кузов, двигатель, документы</span></div></div>
+            <div class="usp"><span class="usp-ico">✓</span><div><b>Торг</b><span>характер и аргументы</span></div></div>
+            <div class="usp"><span class="usp-ico">✓</span><div><b>Гараж</b><span>ремонт, номера, филиалы</span></div></div>
           </div>
         </div>
         <div class="phone-wrap">
@@ -246,9 +251,9 @@
           <div class="section-note">Без регистрации, без ожидания сервера и без обязательного онлайна.</div>
         </div>
         <div class="steps">
-          <article class="step" style=""><h3>Выбери автомобиль</h3><p>Рынок, аукцион или контейнер. Смотри цену, состояние и историю. По фото машину не купишь.</p></article>
-          <article class="step" style=""><h3>Проверь и торгуйся</h3><p>Осмотри кузов, послушай двигатель, проверь документы. Найди дефект и преврати его в скидку.</p></article>
-          <article class="step" style=""><h3>Восстанови и продай</h3><p>Ремонт, детейлинг, номера, автовоз. Считай прибыль и собирай свою империю.</p></article>
+          <article class="step"><h3>Выбери автомобиль</h3><p>Рынок, аукцион или контейнер. Смотри цену, состояние и историю. По фото машину не купишь.</p></article>
+          <article class="step"><h3>Проверь и торгуйся</h3><p>Осмотри кузов, послушай двигатель, проверь документы. Найди дефект и преврати его в скидку.</p></article>
+          <article class="step"><h3>Восстанови и продай</h3><p>Ремонт, детейлинг, номера, автовоз. Считай прибыль и собирай свою империю.</p></article>
         </div>
       </section>
 
@@ -258,14 +263,14 @@
           <div class="section-note">Кузов, торг, ремонт, документы, порт и блог: всё, что влияет на сделку.</div>
         </div>
         <div class="features">
-          <article class="feature" style=""><div class="ico">01</div><h3>Диагностика без сюрпризов</h3><p>Кузов, двигатель, документы. Ищи то, что продавец хотел бы скрыть.</p></article>
-          <article class="feature" style=""><div class="ico">02</div><h3>Живой торг</h3><p>Характер, терпение и аргументы. Можно сбить цену, а можно уйти в чёрный список.</p></article>
-          <article class="feature" style=""><div class="ico">03</div><h3>Гараж и СТО</h3><p>Ремонт, разбор, покраска и детейлинг. Считай вложения, а не просто жми «починить».</p></article>
-          <article class="feature" style=""><div class="ico">04</div><h3>Аукционы и контейнеры</h3><p>Брошенные гаражи, портовые контейнеры и лоты, за которые стоит торговаться.</p></article>
-          <article class="feature" style=""><div class="ico">05</div><h3>МРЭО и номера</h3><p>Учёт, перевес знаков и коллекционные номера.</p></article>
-          <article class="feature" style=""><div class="ico">06</div><h3>Автоблог и репутация</h3><p>Посты о находках и разоблачениях растят подписчиков и скорость звонков.</p></article>
-          <article class="feature" style=""><div class="ico">07</div><h3>Заявки и подбор</h3><p>Клиенты, выездные осмотры и заказы на подбор под ключ.</p></article>
-          <article class="feature" style=""><div class="ico">08</div><h3>Офлайн</h3><p>Игра без постоянного интернета. Прогресс хранится на устройстве.</p></article>
+          <article class="feature"><div class="ico">01</div><h3>Диагностика без сюрпризов</h3><p>Кузов, двигатель, документы. Ищи то, что продавец хотел бы скрыть.</p></article>
+          <article class="feature"><div class="ico">02</div><h3>Живой торг</h3><p>Характер, терпение и аргументы. Можно сбить цену, а можно уйти в чёрный список.</p></article>
+          <article class="feature"><div class="ico">03</div><h3>Гараж и СТО</h3><p>Ремонт, разбор, покраска и детейлинг. Считай вложения, а не просто жми «починить».</p></article>
+          <article class="feature"><div class="ico">04</div><h3>Аукционы и контейнеры</h3><p>Брошенные гаражи, портовые контейнеры и лоты, за которые стоит торговаться.</p></article>
+          <article class="feature"><div class="ico">05</div><h3>МРЭО и номера</h3><p>Учёт, перевес знаков и коллекционные номера.</p></article>
+          <article class="feature"><div class="ico">06</div><h3>Автоблог и репутация</h3><p>Посты о находках и разоблачениях растят подписчиков и скорость звонков.</p></article>
+          <article class="feature"><div class="ico">07</div><h3>Заявки и подбор</h3><p>Клиенты, выездные осмотры и заказы на подбор под ключ.</p></article>
+          <article class="feature"><div class="ico">08</div><h3>Офлайн</h3><p>Игра без постоянного интернета. Прогресс хранится на устройстве.</p></article>
         </div>
       </section>
 
@@ -275,15 +280,15 @@
           <div class="section-note">Реальные экраны из игры.</div>
         </div>
         <div class="shots">
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 01 · Авторынок" style=""><img src="market.png" alt="Авторынок" loading="lazy"><figcaption>01 · Авторынок</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 02 · Замер ЛКП" style=""><img src="thickness.png" alt="Замер толщиномером" loading="lazy"><figcaption>02 · Замер ЛКП</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 03 · Стетоскоп" style=""><img src="stethoscope.png" alt="Стетоскоп двигателя" loading="lazy"><figcaption>03 · Стетоскоп</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 04 · Эндоскоп" style=""><img src="endoscope.png" alt="Эндоскопия цилиндров" loading="lazy"><figcaption>04 · Эндоскоп</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 05 · Верстак" style=""><img src="workbench.png" alt="Верстак и снятие ништяков" loading="lazy"><figcaption>05 · Верстак</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 06 · Отчёт о стоимости" style=""><img src="report.png" alt="Отчёт о стоимости" loading="lazy"><figcaption>06 · Отчёт о стоимости</figcaption></figure><figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 08 · Контейнеры" style=""><img src="containers.png" alt="Таможенный терминал" loading="lazy"><figcaption>08 · Контейнеры</figcaption></figure>
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 07 · МРЭО и номера" style=""><img src="mreo.png" alt="МРЭО и номера" loading="lazy"><figcaption>07 · МРЭО и номера</figcaption></figure>
-          
-          <figure class="shot" tabindex="0" role="button" aria-label="Открыть скриншот: 09 · Автоблог" style=""><img src="blog-game.png" alt="Автоблог" loading="lazy"><figcaption>09 · Автоблог</figcaption></figure>
+          <figure class="shot"><img src="market.png" alt="Авторынок" loading="lazy"><figcaption>01 · Авторынок</figcaption></figure>
+          <figure class="shot"><img src="thickness.png" alt="Замер толщиномером" loading="lazy"><figcaption>02 · Замер ЛКП</figcaption></figure>
+          <figure class="shot"><img src="stethoscope.png" alt="Стетоскоп двигателя" loading="lazy"><figcaption>03 · Стетоскоп</figcaption></figure>
+          <figure class="shot"><img src="endoscope.png" alt="Эндоскопия цилиндров" loading="lazy"><figcaption>04 · Эндоскоп</figcaption></figure>
+          <figure class="shot"><img src="workbench.png" alt="Верстак и снятие ништяков" loading="lazy"><figcaption>05 · Верстак</figcaption></figure>
+          <figure class="shot"><img src="report.png" alt="Отчёт о стоимости" loading="lazy"><figcaption>06 · Отчёт о стоимости</figcaption></figure>
+          <figure class="shot"><img src="mreo.png" alt="МРЭО и номера" loading="lazy"><figcaption>07 · МРЭО и номера</figcaption></figure>
+          <figure class="shot"><img src="containers.png" alt="Таможенный терминал" loading="lazy"><figcaption>08 · Контейнеры</figcaption></figure>
+          <figure class="shot"><img src="blog-game.png" alt="Автоблог" loading="lazy"><figcaption>09 · Автоблог</figcaption></figure>
         </div>
       </section>
 
@@ -292,7 +297,7 @@
           <div><div class="kicker">Видео</div><h2>Короткий тизер</h2></div>
           <div class="section-note">25 секунд: диагностика, отчёт, верстак, МРЭО и контейнеры.</div>
         </div>
-        <video class="teaser" controls="" playsinline="" muted="" loop="" preload="metadata" poster="thickness.png">
+        <video class="teaser" controls playsinline muted loop preload="metadata" poster="thickness.png">
           <source src="baryga-teaser.mp4" type="video/mp4">
           Ваш браузер не поддерживает видео.
         </video>
@@ -306,14 +311,14 @@
             <p>Скачай в RuStore и доведи её до продажи.</p>
           </div>
           <div class="hero-actions" style="margin:0">
-            <a class="btn btn-primary" href="https://www.rustore.ru/catalog/app/com.baryga.game" style="">Скачать</a>
-            <a class="btn btn-ghost" href="https://t.me/baryga_game" style="">Telegram</a>
+            <a class="btn btn-primary" href="https://www.rustore.ru/catalog/app/com.baryga.game">Скачать</a>
+            <a class="btn btn-ghost" href="https://t.me/baryga_game">Telegram</a>
           </div>
         </div>
       </section>
     </main>
 
-    <div id="shotLightbox" class="lightbox" hidden="" role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
+    <div id="shotLightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
       <button class="lightbox-close" type="button" aria-label="Закрыть">×</button>
       <button class="lightbox-prev" type="button" aria-label="Предыдущий скриншот">‹</button>
       <button class="lightbox-next" type="button" aria-label="Следующий скриншот">›</button>
@@ -330,7 +335,7 @@
         <a href="privacy.html">Политика конфиденциальности</a> · <a href="guide.html">База знаний</a>
       </div>
       <div style="text-align:right">
-        <a href="https://www.rustore.ru/catalog/app/com.baryga.game">RuStore</a> · <a href="https://t.me/baryga_game">Telegram</a><br>
+        <a href="https://www.rustore.ru/catalog/app/com.baryga.game">RuStore</a> · <a href="https://t.me/baryga_game">Telegram</a> · <a href="play/">Играть на iPhone</a><br>
         <span style="color:#5e6878">© 2026</span>
       </div>
       <div class="fine">Названия автомобилей, компаний и номера вымышлены. Игра не является официальным продуктом автопроизводителей.</div>
@@ -405,6 +410,5 @@
       });
     })();
   </script>
-
-
-</body></html>
+</body>
+</html>
