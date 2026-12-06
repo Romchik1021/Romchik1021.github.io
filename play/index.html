@@ -6,15 +6,6 @@
   <link rel="preload" as="image" href="assets/splash.png">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Барыга: Автоимперия</title>
-  <meta name="theme-color" content="#020617">
-  <meta name="description" content="Симулятор перекупа: авторынок, торг, диагностика, ремонт и своя автоимперия.">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Барыга">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
   <script>
     if (typeof window !== 'undefined' && !window.__DEV__) {
       const noop = function () { };
@@ -1912,6 +1903,15 @@
       padding-right: var(--sar);
     }
 
+    /* iOS: полноэкранные слои-страницы (верстак гаража, хаб «Доп. доход», шторка уведомлений)
+       не должны уходить под статус-бар/вырез. В Android WebView и на десктопе env() = 0. */
+    @supports (padding: env(safe-area-inset-top)) {
+      [class~="fixed"][class~="inset-0"][class~="flex-col"]:not([class~="items-center"]) {
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+    }
+
     /* ── Режим энергосбережения и отключение анимаций ── */
     .reduced-motion *,
     .reduced-motion {
@@ -2379,6 +2379,35 @@
     window.addEventListener('touchstart', requestGameFullscreen, { once: true });
     window.addEventListener('click', requestGameFullscreen, { once: true });
 
+    // Инвариант Б: свайп, начавшийся на кнопке, не должен превращаться ещё и в клик.
+    // До этой метки времени клики по кнопкам гасятся в capture-фазе (один раз).
+    let suppressClickUntil = 0;
+    window.addEventListener('click', function (ev) {
+      if (!suppressClickUntil) return;
+      const active = Date.now() < suppressClickUntil;
+      suppressClickUntil = 0;
+      const t = ev.target;
+      if (!active || !t || !t.closest || !t.closest('button, [role=button]')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    }, true);
+
+    // Звуки интерфейса — Kenney «Interface Sounds», лицензия CC0 (public domain, атрибуция не требуется).
+    // Вшиты в base64: WebView одинаково их грузит на Android/iOS/PWA — без fetch, путей и CORS.
+    /* @sfx-samples-start */
+    const UI_SFX_B64 = {
+      // click_002.mp3
+      click: 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//twxAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAADrACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//////////////////////////////////////////////////////////////////8AAAAATGF2YzYzLjI0AAAAAAAAAAAAAAAAJAS+AAAAAAAAA6wBF21TAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7cMQAAA4cV1RUl4AajKupjzNAAAABsEw2K0c98ITnvgogiRnQoKsaHoe5qQegDOBnBVg5wkYh4uZOzrUCsVisZHlEYAZgAAYeHh4eAAAAAAYeHh4eAAAAAAYeHh4eAAAB+///8AAAADDw8P/4H/mHh4e/4Bn/////////4//zDAAgAAAeACBBIMhEAY8RinA4xSlL2DgSQZLZcFfNNWMQw0KV6sytVQAC4GGMEBJ0xPAcOwBgh4JBEi8YnyLFEDLqgMATAxgkDDCVJOxyksNmC0YLhhjRBX9uGrRyhQQuYmRzf/xKI6hQQ4iiQU9/UparoKNjqSiHGJdID/2dkUkUVJmRkTRiXSZMi8TRiXf/9210pMmReJoxLpdMi8XkS6XUjL//hUFSz09jCQzkBQmbPqxF+b2u1aX/+3LECAPNzJEUHYeAAAAANIAAAASls1o0/ytZaMSunP0SUJCZTahsymQ5yUpoqKNmta+z6DXWLWy9Vsar2Lr/6+fi1vBengVdlgayzxKWDgifBrK/8ShsSuleVDfBpQd/BoYHf/KnRLgr1nf5Y8IsRcsDKkxBTUU0LjCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==',
+      // confirmation_001.mp3
+      confirm: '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',
+      // error_005.mp3
+      error: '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',
+      // error_004.mp3
+      buzzer: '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',
+    };
+    /* @sfx-samples-end */
+
     class SoundEngine {
       constructor() {
         this.ctx = null;
@@ -2391,6 +2420,9 @@
         this.travelMasterGain = null;
         this.travelInterval = null;
         this.masterGain = null;
+        this.sampleBus = null;
+        this.samples = {};
+        this.samplesLoading = {};
       }
       init() {
         if (!this.ctx && typeof window !== 'undefined') {
@@ -2400,24 +2432,126 @@
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => { });
         }
+        this.preloadSamples();
       }
       setVol(val) { this.volume = Math.max(0, Math.min(1, val)); }
       setEnabled(val) { this.enabled = val; }
 
+      // Декодируем вшитые сэмплы один раз; до готовности звучит синтез-заглушка.
+      preloadSamples() {
+        if (!this.ctx || typeof atob !== 'function') return;
+        if (!this.samples) this.samples = {};
+        if (!this.samplesLoading) this.samplesLoading = {};
+        Object.keys(UI_SFX_B64).forEach(name => {
+          const b64 = UI_SFX_B64[name];
+          if (!b64 || this.samples[name] || this.samplesLoading[name]) return;
+          this.samplesLoading[name] = true;
+          try {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const decoded = this.ctx.decodeAudioData(bytes.buffer);
+            const store = (buf) => { if (buf) this.samples[name] = buf; };
+            if (decoded && typeof decoded.then === 'function') {
+              decoded.then(store).catch(() => { });
+            } else {
+              store(decoded);
+            }
+          } catch (_) {
+            this.samplesLoading[name] = false;
+          }
+        });
+      }
+
+      // Шина сэмплов: только выравнивающий гейн, без фильтров — иначе lowpass «съедает»
+      // транзиент короткого клика. Мягкость здесь задаёт сам сэмпл (подобраны тёмные варианты).
+      getSampleBus() {
+        const ctx = this.ensureOutput();
+        if (!ctx) return null;
+        if (!this.sampleBus) {
+          try {
+            const bus = ctx.createGain();
+            bus.gain.setValueAtTime(0.85, ctx.currentTime);
+            bus.connect(ctx.destination);
+            this.sampleBus = bus;
+          } catch (_) {
+            return this.masterGain || ctx.destination;
+          }
+        }
+        return this.sampleBus;
+      }
+
+      // Проигрывание сэмпла. Возвращает false, если сэмпл ещё не готов.
+      playSample(name, gain = 0.04) {
+        if (!this.enabled) return false;
+        const ctx = this.ensureOutput();
+        if (!ctx) return false;
+        const buffer = this.samples && this.samples[name];
+        if (!buffer) return false;
+        try {
+          const t = ctx.currentTime;
+          const dur = buffer.duration;
+          const peak = Math.max(0.0001, gain * this.volume);
+          // Файлы обрезаны по тишине, поэтому стартовать можно сразу с пика:
+          // плавная атака убила бы транзиент короткого клика. Гасим только хвост.
+          const fadeOut = Math.min(0.015, dur * 0.2);
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(peak, t);
+          g.gain.setValueAtTime(peak, t + Math.max(0, dur - fadeOut));
+          g.gain.linearRampToValueAtTime(0.0001, t + dur);
+          src.connect(g);
+          g.connect(this.getSampleBus() || this.masterGain || ctx.destination);
+          src.start(t);
+          src.stop(t + dur + 0.02);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // Шина «мягких» звуков интерфейса: приглушённые верха, тёплый низ и щадящая компрессия.
+      // Через неё идут только UI-звуки (тапы, касса, звонок, уведомления).
+      // Звуки автомобиля (мотор, перегазовка, стетоскоп, дефекты ДВС, амбиенты поездки)
+      // подключаются напрямую к ctx.destination и этой обработкой НЕ затрагиваются.
       ensureOutput() {
         this.init();
         if (!this.ctx || this.ctx.state === 'suspended') return null;
         if (!this.masterGain) {
           try {
+            const now = this.ctx.currentTime;
             const master = this.ctx.createGain();
-            master.gain.setValueAtTime(0.9, this.ctx.currentTime);
+            master.gain.setValueAtTime(0.78, now);
+
+            // Срезаем «цыкающую» резкость наверху — именно она читается как грубость
+            const soften = this.ctx.createBiquadFilter();
+            soften.type = 'lowpass';
+            soften.frequency.setValueAtTime(3000, now);
+            soften.Q.setValueAtTime(0.55, now);
+
+            const deHiss = this.ctx.createBiquadFilter();
+            deHiss.type = 'highshelf';
+            deHiss.frequency.setValueAtTime(2200, now);
+            deHiss.gain.setValueAtTime(-8, now);
+
+            // Немного тёплого низа, чтобы короткие сигналы звучали глуше, а не щёлкали
+            const warmth = this.ctx.createBiquadFilter();
+            warmth.type = 'lowshelf';
+            warmth.frequency.setValueAtTime(200, now);
+            warmth.gain.setValueAtTime(2.5, now);
+
             const compressor = this.ctx.createDynamicsCompressor();
-            compressor.threshold.setValueAtTime(-20, this.ctx.currentTime);
-            compressor.knee.setValueAtTime(18, this.ctx.currentTime);
-            compressor.ratio.setValueAtTime(3.5, this.ctx.currentTime);
-            compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
-            compressor.release.setValueAtTime(0.22, this.ctx.currentTime);
-            master.connect(compressor);
+            compressor.threshold.setValueAtTime(-14, now);
+            compressor.knee.setValueAtTime(26, now);
+            compressor.ratio.setValueAtTime(2.2, now);
+            compressor.attack.setValueAtTime(0.012, now);
+            compressor.release.setValueAtTime(0.3, now);
+
+            master.connect(soften);
+            soften.connect(deHiss);
+            deHiss.connect(warmth);
+            warmth.connect(compressor);
             compressor.connect(this.ctx.destination);
             this.masterGain = master;
           } catch (_) {
@@ -2437,7 +2571,11 @@
           osc.type = type;
           osc.frequency.setValueAtTime(Math.max(20, freq), t);
           if (to && to > 0) osc.frequency.linearRampToValueAtTime(Math.max(20, to), t + dur);
-          gain.gain.setValueAtTime(Math.max(0.0001, vol * this.volume), t);
+          const peak = Math.max(0.0001, vol * this.volume);
+          // Мягкая атака вместо мгновенной: убирает щелчок и «удар» в начале сигнала
+          const attack = Math.min(0.014, dur * 0.35);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(peak, t + attack);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
           osc.connect(gain);
           gain.connect(this.masterGain || ctx.destination);
@@ -2456,8 +2594,12 @@
           const filter = ctx.createBiquadFilter();
           filter.type = type;
           filter.frequency.setValueAtTime(freq, t);
+          filter.Q.setValueAtTime(type === 'bandpass' ? 0.9 : 0.7, t);
           const gain = ctx.createGain();
-          gain.gain.setValueAtTime(Math.max(0.0001, vol * this.volume), t);
+          const peak = Math.max(0.0001, vol * this.volume);
+          const attack = Math.min(0.008, dur * 0.4);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(peak, t + attack);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
           source.connect(filter);
           filter.connect(gain);
@@ -2467,34 +2609,36 @@
         } catch (_) { }
       }
 
+      // ── Звуки интерфейса: сэмплы CC0 (Kenney), приглушённые шиной; при отсутствии — синтез-заглушка ──
       playTap() {
         if (!this.enabled) return;
-        this.tone({ type: 'triangle', freq: 210, to: 150, dur: 0.045, vol: 0.028 });
-        this.noise({ dur: 0.018, vol: 0.01, freq: 1100 });
+        if (this.playSample('click', 0.024)) return;
+        this.tone({ type: 'sine', freq: 196, to: 147, dur: 0.06, vol: 0.021 });
+        this.noise({ dur: 0.03, vol: 0.004, type: 'lowpass', freq: 1300 });
       }
 
       playDice() {
         if (!this.enabled) return;
-        [0, 0.06, 0.13].forEach((start, idx) => {
-          this.tone({ type: 'triangle', freq: 380 + idx * 110, to: 260 + idx * 70, start, dur: 0.035, vol: 0.03 });
+        [0, 0.065, 0.14].forEach((start, idx) => {
+          this.tone({ type: 'sine', freq: 330 + idx * 95, to: 248 + idx * 62, start, dur: 0.05, vol: 0.026 });
         });
       }
 
       playCash() {
         if (!this.enabled) return;
-        this.tone({ type: 'sine', freq: 880, to: 1046, dur: 0.11, vol: 0.045 });
-        this.tone({ type: 'triangle', freq: 1174, to: 1318, start: 0.075, dur: 0.14, vol: 0.035 });
-        this.noise({ start: 0.02, dur: 0.035, vol: 0.008, freq: 2600 });
+        this.tone({ type: 'sine', freq: 784, to: 932, dur: 0.13, vol: 0.046 });
+        this.tone({ type: 'sine', freq: 1046, to: 1174, start: 0.08, dur: 0.16, vol: 0.031 });
+        this.noise({ start: 0.03, dur: 0.05, vol: 0.004, type: 'lowpass', freq: 1900 });
       }
 
       playGauge(isPutty = false) {
         if (!this.enabled) return;
         if (isPutty) {
-          this.tone({ type: 'triangle', freq: 120, to: 82, dur: 0.18, vol: 0.05 });
-          this.noise({ dur: 0.06, vol: 0.015, type: 'lowpass', freq: 260 });
+          this.tone({ type: 'sine', freq: 108, to: 76, dur: 0.22, vol: 0.036 });
+          this.noise({ dur: 0.09, vol: 0.011, type: 'lowpass', freq: 220 });
           return;
         }
-        this.tone({ type: 'sine', freq: 1600, to: 1300, dur: 0.04, vol: 0.022 });
+        this.tone({ type: 'sine', freq: 1180, to: 980, dur: 0.055, vol: 0.019 });
       }
 
       playBeep() {
@@ -2505,33 +2649,37 @@
       playAiChime() {
         if (!this.enabled) return;
         [659.25, 880, 1046.5].forEach((freq, idx) => {
-          this.tone({ type: 'sine', freq, start: idx * 0.06, dur: 0.18, vol: 0.035 });
+          this.tone({ type: 'sine', freq, start: idx * 0.07, dur: 0.22, vol: 0.03 });
         });
       }
 
       playSuccess() {
         if (!this.enabled) return;
+        if (this.playSample('confirm', 0.044)) return;
         [523.25, 659.25, 783.99].forEach((freq, idx) => {
-          this.tone({ type: 'triangle', freq, start: idx * 0.075, dur: 0.22, vol: 0.04 });
+          this.tone({ type: 'sine', freq, start: idx * 0.08, dur: 0.26, vol: 0.034 });
         });
       }
 
       playBuzzer() {
         if (!this.enabled) return;
-        this.tone({ type: 'triangle', freq: 170, to: 135, dur: 0.14, vol: 0.045 });
-        this.tone({ type: 'sine', freq: 110, to: 92, start: 0.06, dur: 0.16, vol: 0.035 });
+        // Отказ: низкий глухой «бум» вместо резкого жужжания
+        if (this.playSample('buzzer', 0.039)) return;
+        this.tone({ type: 'sine', freq: 150, to: 118, dur: 0.18, vol: 0.04 });
+        this.tone({ type: 'sine', freq: 98, to: 82, start: 0.05, dur: 0.2, vol: 0.029 });
       }
 
       playError() {
         if (!this.enabled) return;
-        this.tone({ type: 'triangle', freq: 250, to: 185, dur: 0.1, vol: 0.035 });
-        this.tone({ type: 'triangle', freq: 185, to: 135, start: 0.09, dur: 0.13, vol: 0.03 });
+        if (this.playSample('error', 0.039)) return;
+        this.tone({ type: 'sine', freq: 262, to: 196, dur: 0.12, vol: 0.032 });
+        this.tone({ type: 'sine', freq: 196, to: 150, start: 0.1, dur: 0.16, vol: 0.027 });
       }
 
       playDay() {
         if (!this.enabled) return;
         [392, 523.25].forEach((freq, idx) => {
-          this.tone({ type: 'sine', freq, start: idx * 0.09, dur: 0.2, vol: 0.03 });
+          this.tone({ type: 'sine', freq, start: idx * 0.1, dur: 0.24, vol: 0.031 });
         });
       }
 
@@ -2554,18 +2702,21 @@
           const t = this.ctx.currentTime;
           const master = this.ctx.createGain();
           master.gain.setValueAtTime(1, t);
-          master.connect(this.ctx.destination);
+          // Звонок идёт через мягкую шину интерфейса: тише и без резкой атаки
+          master.connect(this.masterGain || this.ctx.destination);
           this.ringMasterGain = master;
 
+          const ringVol = 0.06 * this.volume;
           [0, 0.42].forEach(burst => {
             [440, 480].forEach(freq => {
               const osc = this.ctx.createOscillator();
               const gain = this.ctx.createGain();
               osc.type = 'sine';
               osc.frequency.setValueAtTime(freq, t + burst);
-              gain.gain.setValueAtTime(0.09 * this.volume, t + burst);
-              gain.gain.setValueAtTime(0.09 * this.volume, t + burst + 0.32);
-              gain.gain.linearRampToValueAtTime(0.001, t + burst + 0.35);
+              gain.gain.setValueAtTime(0.0001, t + burst);
+              gain.gain.linearRampToValueAtTime(ringVol, t + burst + 0.03);
+              gain.gain.setValueAtTime(ringVol, t + burst + 0.30);
+              gain.gain.linearRampToValueAtTime(Math.max(0.0001, ringVol * 0.02), t + burst + 0.35);
               osc.connect(gain);
               gain.connect(master);
               osc.start(t + burst);
@@ -3545,7 +3696,7 @@
     }
 
     function getRequiredXP(lvl) {
-      return Math.round(180 * Math.pow(lvl, 1.35));
+      return Math.round(120 * Math.pow(lvl, 1.22));
     }
 
     // Все денежные величины в игре округляются до 500 ₽: никаких «копеек» в ценах
@@ -3703,8 +3854,8 @@
       return 99999;
     }
 
-    const APP_VERSION = '1.0.7';
-    const APP_VERSION_CODE = 119;
+    const APP_VERSION = '1.0.8';
+    const APP_VERSION_CODE = 121;
 
     function getAdEnergyReward(usedToday = 0) {
       const rewards = BALANCE_CONFIG.ENERGY.AD_ENERGY_REWARDS || [];
@@ -3718,8 +3869,84 @@
       return Math.max(2000, Math.min(300000, scaled || BALANCE_CONFIG.ENERGY.TURBO_FALLBACK_PRICE || 5000));
     }
 
-const PWA_NO_ADS = true;
-        const BALANCE_CONFIG = {
+    // Удалённый задаток за лот: базовые 5 000 ₽, специализация «Торгаш» снижает вдвое
+    function getRemoteDepositAmount(player) {
+      return Math.round(5000 * (1 - (Number(player?.depositDiscount) || 0)));
+    }
+
+    // ── Веб-реклама РСЯ (Rewarded) для сайта/PWA на iPhone ──
+    // Работает ТОЛЬКО в браузере (когда нет нативного моста ReactNativeWebView).
+    // Блоки R-A-... создаются в partner.yandex.ru → «Реклама на сайтах» → тип Rewarded,
+    // платформа «Мобильная». Доступ к формату Rewarded выдаёт поддержка РСЯ по запросу.
+    // Пока ID-блоки не заполнены, игра молча использует рублёвый фоллбэк (энергетик/звонок за ₽).
+    const WEB_AD_BLOCKS = {
+      energy: 'R-A-XXXXXX-1', // блок Rewarded «energy_rewarded» (веб, мобильная платформа)
+      turbo: 'R-A-XXXXXX-2'   // блок Rewarded «turbo_rewarded» (веб, мобильная платформа)
+    };
+    const WEB_AD_ID_RE = /^R-A-\d+-\d+$/;
+    let webAdsSdkRequested = false;
+
+    function isWebAdsEnvironment() {
+      return !window.ReactNativeWebView && typeof document !== 'undefined';
+    }
+
+    function isWebAdsConfigured() {
+      return isWebAdsEnvironment() && Object.values(WEB_AD_BLOCKS).every(id => WEB_AD_ID_RE.test(id));
+    }
+
+    // Ленивая подгрузка SDK РСЯ: один раз, только в браузере, только при реальной нужде в рекламе.
+    // Игра остаётся оффлайн: без сети/без SDK срабатывает рублёвый фоллбэк.
+    function ensureWebAdsSdk() {
+      if (!isWebAdsEnvironment()) return false;
+      if (typeof Ya !== 'undefined' && Ya.Context && Ya.Context.AdvManager) return true;
+      if (!webAdsSdkRequested) {
+        webAdsSdkRequested = true;
+        try {
+          window.yaContextCb = window.yaContextCb || [];
+          const s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://yandex.ru/ads/system/context.js';
+          s.onerror = () => { webAdsSdkRequested = false; };
+          document.head.appendChild(s);
+        } catch (_) { webAdsSdkRequested = false; }
+      }
+      return false;
+    }
+
+    function showWebRewardedAd(placement) {
+      return new Promise((resolve, reject) => {
+        const blockId = WEB_AD_BLOCKS[placement];
+        if (!blockId || !WEB_AD_ID_RE.test(blockId)) {
+          reject(new Error('no_native_ads')); // блоки не настроены — общий путь фоллбэка
+          return;
+        }
+        if (typeof Ya === 'undefined' || !Ya.Context || !Ya.Context.AdvManager) {
+          reject(new Error('no_native_ads')); // SDK не загрузился (оффлайн/блокировщик)
+          return;
+        }
+        let settled = false;
+        const done = (fn, v) => { if (!settled) { settled = true; fn(v); } };
+        try {
+          window.yaContextCb = window.yaContextCb || [];
+          window.yaContextCb.push(() => {
+            try {
+              const platform = Ya.Context.AdvManager.getPlatform() === 'desktop' ? 'desktop' : 'touch';
+              Ya.Context.AdvManager.render({
+                blockId,
+                type: 'rewarded',
+                platform,
+                onRewarded: (isRewarded) => {
+                  if (isRewarded) done(resolve, true);
+                  else done(reject, new Error('reward_not_earned')); // закрыл раньше таймера
+                }
+              });
+            } catch (e) { done(reject, e); }
+          });
+        } catch (e) { done(reject, e); }
+      });
+    }
+
+    const BALANCE_CONFIG = {
       ENERGY: {
         BASE_MAX: 100,
         COFFEE_RESTORE: 20,       // Было 30. Легкий аварийный перекус за рубли
@@ -3816,9 +4043,9 @@ const PWA_NO_ADS = true;
           budget: 15,
           comfort: 12,
           business: 9,
-          premium: 7,
-          sport: 6,
-          luxury: 5
+          premium: 10,
+          sport: 10,
+          luxury: 9
         }
       },
 
@@ -3895,7 +4122,7 @@ const PWA_NO_ADS = true;
           DEFAULT_COST: 80000
         },
         SERVICES: {
-          MIN_LEVEL: 15, // Строго с 15 уровня (ранг «Легенда Рынка»)
+          MIN_LEVEL: 12, // С ранга «Магнат»+ (12 уровень)
           DETAILER: {
             id: 'detailer',
             title: 'Мастер предпродажки',
@@ -3957,7 +4184,7 @@ const PWA_NO_ADS = true;
       },
 
       REMOTE_INSPECTOR: {
-        MIN_LEVEL: 10, // Ранг «Магнат»
+        MIN_LEVEL: 7, // Ранг «АвтоБарыга»
         ALLOWED_CATEGORIES: ['business', 'sport', 'premium', 'luxury'],
         ENERGY_COST: 1, // 1 ⚡ на координацию эксперта
         FEES: {
@@ -3997,6 +4224,61 @@ const PWA_NO_ADS = true;
     };
 
 
+    // Региональный арбитраж: где дешевле покупать и где быстрее продавать.
+    // BUY — множитель цены продавца (ниже 1 = выгодная закупка), DEMAND — множитель скорости сбыта.
+    const CITY_MARKET_MODS = {
+      BUY: {
+        sam: { budget: 0.88 },            // Родина АвтоВАЗа: классика и бюджет дешевле
+        omsk: { budget: 0.92 },
+        krd: { budget: 0.94 },            // Юг: живое железо, но бюджет чуть дешевле
+        vld: { comfort: 0.85, sport: 0.88 }, // Порт JDM: правый руль и спорт дешевле
+        khb: { comfort: 0.92 },
+        nsk: { comfort: 0.92 },           // Сибирские седаны
+        msk: { premium: 1.05, luxury: 1.05 } // В столице премиум дороже на старте
+      },
+      DEMAND: { // >1 — покупатели звонят быстрее, <1 — рынок вялый
+        msk: 1.30, podolsk: 1.10, spb: 1.15,
+        kzn: 1.05, ekb: 1.05,
+        nsk: 1.05,
+        vld: 0.90, khb: 0.90, blg: 0.85
+      }
+    };
+
+    function getCityBuyMod(cityName, tier) {
+      const city = typeof resolveCityIdentityStrict === 'function' ? resolveCityIdentityStrict(cityName) : null;
+      if (!city) return 1;
+      return CITY_MARKET_MODS.BUY[city.id]?.[tier] || 1;
+    }
+
+    function getCityDemandMod(cityName) {
+      const city = typeof resolveCityIdentityStrict === 'function' ? resolveCityIdentityStrict(cityName) : null;
+      if (!city) return 1;
+      return CITY_MARKET_MODS.DEMAND[city.id] || 1;
+    }
+
+    // Глобальный контекст спроса (горячие точки и «вычерпанность» рынка).
+    // Синхронизируется из состояния игрока, чтобы чистые генераторы видели актуальные модификаторы.
+    window.__marketCtx = window.__marketCtx || { hotSpot: null, farm: null, day: 1 };
+
+    function getHotSpotDemandBonus(cityName, tier) {
+      const hs = window.__marketCtx?.hotSpot;
+      if (!hs) return 1;
+      if ((Number(hs.expiresDay) || 0) < (Number(window.__marketCtx?.day) || 0)) return 1;
+      const city = typeof resolveCityIdentityStrict === 'function' ? resolveCityIdentityStrict(cityName) : null;
+      if (!city || city.name !== hs.cityName) return 1;
+      if (hs.tier && hs.tier !== 'any' && hs.tier !== tier) return 1;
+      return 1 + (Number(hs.bonusPct) || 0) / 100;
+    }
+
+    // Сколько дней подряд игрок «доит» один город (0 = свежий рынок, макс 4)
+    function getFarmFatigue(cityName) {
+      const farm = window.__marketCtx?.farm;
+      if (!farm) return 0;
+      const city = typeof resolveCityIdentityStrict === 'function' ? resolveCityIdentityStrict(cityName) : null;
+      if (!city || city.name !== farm.cityName) return 0;
+      return Math.max(0, Math.min(4, (Number(farm.days) || 1) - 1));
+    }
+
     const EQUIP_PRICES = {
       gaugeTier: { 1: 25000, 2: 70000 },
       obdTier: { 1: 18000, 2: 85000, 3: 250000 },
@@ -4021,7 +4303,7 @@ const PWA_NO_ADS = true;
       { id: 'shark_bargain', title: 'Акула перекупа', desc: 'Сбить цену в торге более чем на 15%', reward: 3000, xp: 60, icon: 'fa-handshake' },
       { id: 'detective', title: 'Шерлок у капота', desc: 'Обнаружить 2 и более дефекта в одном автомобиле', reward: 2000, xp: 50, icon: 'fa-magnifying-glass' },
       { id: 'millionaire', title: 'Первый миллион', desc: 'Накопить на балансе 1 000 000 ₽', reward: 250000, xp: 200, icon: 'fa-money-bill-trend-up' },
-      { id: 'garage_king', title: 'Магнат автопарка', desc: 'Расширить гараж до 4 и более мест', reward: 100000, xp: 120, icon: 'fa-warehouse' },
+      { id: 'garage_king', title: 'Магнат автопарка', desc: 'Расширить гараж до 4 и более мест', reward: 40000, xp: 200, icon: 'fa-warehouse' },
       { id: 'clean_rep', title: 'Кристальная репутация', desc: 'Достичь максимального рейтинга доверия 5.0 звёзд', reward: 50000, xp: 100, icon: 'fa-star' },
       { id: 'repair_master', title: 'Золотые руки', desc: 'Качественно отремонтировать Check Engine в сервисе', reward: 7000, xp: 70, icon: 'fa-wrench' },
       { id: 'media_star', title: 'Блогер миллионник', desc: 'Набрать 1 000 подписчиков в AvtoBlog', reward: 75000, xp: 150, icon: 'fa-camera-retro' },
@@ -4029,15 +4311,15 @@ const PWA_NO_ADS = true;
       { id: 'elm_surprise', title: 'Китайский сюрприз', desc: 'Столкнуться со сбоем или возвратом ошибки сканера ELM 327', reward: 20000, xp: 40, icon: 'fa-microchip' },
       { id: 'ultrasound_pro', title: 'Рентген на колёсах', desc: 'Вскрыть скрытую пену в порогах дефектоскопом «Коршун»', reward: 45000, xp: 80, icon: 'fa-crosshairs' },
       { id: 'ecu_hacker', title: 'Хакер ЭБУ', desc: 'Успешно закодировать скрытые опции через Launch PROS', reward: 50000, xp: 90, icon: 'fa-wand-magic-sparkles' },
-      { id: 'workshop_max', title: 'Полный фарш цеха', desc: 'Собрать топовый комплект оснащения мастерской', reward: 500000, xp: 400, icon: 'fa-gears' },
+      { id: 'workshop_max', title: 'Полный фарш цеха', desc: 'Собрать топовый комплект оснащения мастерской', reward: 200000, xp: 800, icon: 'fa-gears' },
       { id: 'anti_reseller', title: 'Выкуси, перекуп!', desc: 'Разоблачить «Опытного перекупа» со скрученным пробегом', reward: 70000, xp: 120, icon: 'fa-user-secret' },
       { id: 'bank_trap', title: 'Банковский капкан', desc: 'Выявить залог/лизинг в отчете РСА до покупки', reward: 45000, xp: 80, icon: 'fa-building-columns' },
       { id: 'door_slam', title: 'Дверью хлопнул', desc: 'Получить свой первый ЧС от продавца за наглый торг', reward: 500, xp: 30, icon: 'fa-ban' },
       { id: 'stripped_car', title: 'Голый кузов', desc: 'Снять с одного автомобиля сразу все 3 типа ништяков на продажу', reward: 60000, xp: 100, icon: 'fa-scissors' },
-      { id: 'white_history', title: 'Белая история', desc: 'Отремонтировать 3 автомобиля оригинальными запчастями с чеками', reward: 150000, xp: 180, icon: 'fa-file-circle-check' },
+      { id: 'white_history', title: 'Белая история', desc: 'Отремонтировать 3 автомобиля оригинальными запчастями с чеками', reward: 60000, xp: 300, icon: 'fa-file-circle-check' },
       { id: 'phoenix_car', title: 'Восставший из пепла', desc: 'Восстановить авто с чеком и продать с наваром от +35%', reward: 15000, xp: 250, icon: 'fa-fire' },
       { id: 'accountant', title: 'Педантичный бухгалтер', desc: 'Воспользоваться выпиской истории операций в П-Банке', reward: 10000, xp: 30, icon: 'fa-calendar-days' },
-      { id: 'fed_network', title: 'Федеральная сеть', desc: 'Приобрести автомобили минимум в 4 разных городах РФ', reward: 300000, xp: 300, icon: 'fa-map-location-dot' },
+      { id: 'fed_network', title: 'Федеральная сеть', desc: 'Приобрести автомобили минимум в 4 разных городах РФ', reward: 120000, xp: 600, icon: 'fa-map-location-dot' },
       { id: 'guild_master', title: 'Подборщик высшей гильдии', desc: 'Выполнить 5 клиентских заказов на автоподбор под ключ', reward: 60000, xp: 300, icon: 'fa-award' },
       { id: 'all_cars_in_garage', title: 'Абсолютный коллекционер', desc: 'Собрать 105 разных моделей автомобилей за всё время игры', reward: 10000000, xp: 5000, icon: 'fa-cubes-stacked' },
       { id: 'baptism_by_fire', title: 'Боевое крещение', desc: 'Пройти стартовую цепочку квестов «Курс молодого перекупа»', reward: 5000, xp: 50, icon: 'fa-graduation-cap' },
@@ -4121,7 +4403,7 @@ const PWA_NO_ADS = true;
       return pool[pool.length - 1];
     }
 
-    function generateFoundTrunkPlate(car) {
+    function generateFoundTrunkPlate(car, playerLevel = 1) {
       const city = car?.purchaseCity || car?.city || car?.currentCity || 'Москва';
       const region = CITY_PLATE_REGIONS[city] || CITY_PLATE_REGIONS['Москва'] || '777';
       const seriesPool = [
@@ -4133,7 +4415,9 @@ const PWA_NO_ADS = true;
       const [l1, l2, l3] = seriesPool[Math.floor(Math.random() * seriesPool.length)];
       const digits = digitsPool[Math.floor(Math.random() * digitsPool.length)];
       const ev = evaluateGostPlate(l1, digits, l2, l3, region);
-      const cappedMarkup = Math.min(50000, Math.max(15000, Number(ev.markup) || 15000));
+      // Кап по уровню: ранний игрок не должен лутать номера дороже своего прогресса (анти-«миллионы в первые дни»)
+      const lvlCap = Math.min(50000, 15000 + Math.max(1, Number(playerLevel) || 1) * 2500);
+      const cappedMarkup = Math.min(lvlCap, Math.max(15000, Number(ev.markup) || 15000));
       return {
         ...ev,
         markup: cappedMarkup,
@@ -4157,6 +4441,13 @@ const PWA_NO_ADS = true;
       { minLvl: 10, title: 'Магнат', icon: 'fa-gem', color: 'text-purple-400' },
       { minLvl: 13, title: 'АвтоИмператор', icon: 'fa-chess-king', color: 'text-rose-400' },
       { minLvl: 16, title: 'Легенда Рынка', icon: 'fa-fire-flame-curved', color: 'text-yellow-300' },
+      { minLvl: 20, title: 'Гуру торга', icon: 'fa-comments-dollar', color: 'text-emerald-300' },
+      { minLvl: 25, title: 'Король перекупов', icon: 'fa-crown', color: 'text-amber-300' },
+      { minLvl: 30, title: 'Автоолигарх', icon: 'fa-gem', color: 'text-fuchsia-300' },
+      { minLvl: 35, title: 'Хозяин сети', icon: 'fa-network-wired', color: 'text-sky-300' },
+      { minLvl: 40, title: 'Властелин рынка', icon: 'fa-chess-king', color: 'text-rose-300' },
+      { minLvl: 45, title: 'Картель единого окна', icon: 'fa-building-columns', color: 'text-orange-300' },
+      { minLvl: 50, title: 'Легенда навсегда', icon: 'fa-fire-flame-curved', color: 'text-yellow-200' },
     ];
 
     function getRankByLevel(lvl) {
@@ -4249,7 +4540,7 @@ const PWA_NO_ADS = true;
       } else {
         base = (newLevel % 2 === 0) ? 1 : 0; // Уровни 31-50: по 1 очку только на четных уровнях (10 очков)
       }
-      // Вехи 25/35/45 дают дополнительное очко: к 50-му уровню можно закрыть 10 из 11 перков
+      // Вехи 25/35/45 дают дополнительное очко: к 50-му уровню можно закрыть ~6-7 перков в макс
       const milestoneBonus = (newLevel === 25 || newLevel === 35 || newLevel === 45) ? 1 : 0;
       return base + milestoneBonus;
     }
@@ -4305,6 +4596,32 @@ const PWA_NO_ADS = true;
       { key: 'garage_boss', title: 'Шеф Гаража', desc: '+15% за ранг к оплате сервисных заказов и -1 ⚡ за ранг на ремонт', maxLevel: 5 },
       { key: 'auctioneer', title: 'Аукционист', desc: 'Скидка на победную ставку в гаражах (-5% за ранг, до -25%) и шанс +4% за ранг выбить редкий джекпот/капсулу', maxLevel: 5 },
     ];
+
+    // Прогрессивная цена рангов навыка: ранги 1-3 по 1 SP, ранг 4 — 2 SP, ранг 5 — 3 SP.
+    // Полная прокачка всех навыков стоит 99 SP при доходе ~65 SP к 50 уровню — билд обязан выбирать.
+    const SKILL_RANK_COSTS = [1, 1, 1, 2, 3];
+
+    function getSkillRankCost(nextRank) {
+      return SKILL_RANK_COSTS[Math.max(0, Math.min(SKILL_RANK_COSTS.length - 1, nextRank - 1))] || 1;
+    }
+
+    function getMaxSkillPointsPool() {
+      return SKILLS_DB.reduce((sum, s) => {
+        const maxRank = s.maxLevel || 5;
+        let total = 0;
+        for (let r = 1; r <= maxRank; r++) total += getSkillRankCost(r);
+        return sum + total;
+      }, 0);
+    }
+
+    function getSpentSkillPoints(perks = {}) {
+      return SKILLS_DB.reduce((sum, s) => {
+        const cur = Math.max(0, Math.min(s.maxLevel || 5, Number(perks?.[s.key]) || 0));
+        let total = 0;
+        for (let r = 1; r <= cur; r++) total += getSkillRankCost(r);
+        return sum + total;
+      }, 0);
+    }
 
     const ENDGAME_GOALS_DB = [
       {
@@ -6478,6 +6795,35 @@ const PWA_NO_ADS = true;
       );
     }
 
+    // «Живой» симптом скрытых дефектов ДВС: короткая улика в карточке лота до покупки,
+    // чтобы находка в СТО логично подтверждала замеченное, а не появлялась из ниоткуда.
+    function getCarSymptomHint(car) {
+      if (!car || car.isEV || (typeof getCarSpecs === 'function' && car.engineType === 'electric')) return null;
+      const hidden = car.hidden || {};
+      const hints = [];
+      const fault = hidden.engineFault;
+      if (fault === 'lifters') hints.push('на холодную из-под клапанной крышки слышен лёгкий цокот');
+      else if (fault === 'chain') hints.push('при запуске мотор коротко дребезжит — похоже на растянутую цепь ГРМ');
+      else if (fault === 'bearing') hints.push('на прогреве из-под капота доносится глухой гул');
+      else if (fault === 'rod_knock') hints.push('на горячую мотор подстукивает на низких оборотах');
+      if (Array.isArray(hidden.cylinderScoring) && hidden.cylinderScoring.some(Boolean)) {
+        hints.push('после прогазовки из выхлопа тянет синеватым дымком');
+      } else if (hidden.engineSmoke) {
+        hints.push('в расширительном бачке заметна масляная эмульсия');
+      }
+      if (Array.isArray(hidden.valveDefects) && hidden.valveDefects.some(Boolean)) {
+        hints.push('холостые обороты плавают, мотор слегка подтраивает');
+      }
+      if (car.hasInjectorClog || car.hasEmulsion) {
+        hints.push('на разгоне ощущаются лёгкие провалы педали газа');
+      }
+      if (hints.length === 0 && Array.isArray(car.obdErrors) && car.obdErrors.length > 0) {
+        hints.push('на приборке периодически моргает Check Engine');
+      }
+      if (hints.length === 0) return null;
+      return hints.slice(0, 2).join('; ');
+    }
+
     function getCarMarketEstimate(car, options = {}) {
       const { onlyKnownDefects = false } = (options || {});
       if (!car) {
@@ -6878,6 +7224,14 @@ const PWA_NO_ADS = true;
       let estimatedSeconds = Math.round(baseWaitSeconds * tierTimeMultiplier * penaltyMultiplier);
       let callChancePerTick = Math.min(0.85, (1 / (estimatedSeconds * 0.4)));
 
+      // Региональный спрос, горячие точки и «вычерпанность» рынка влияют на скорость сбыта
+      const dealCity = car?.currentCity || car?.city || '';
+      const demandMod = getCityDemandMod(dealCity) * getHotSpotDemandBonus(dealCity, tier) / (1 + getFarmFatigue(dealCity) * 0.05);
+      if (demandMod !== 1) {
+        estimatedSeconds = Math.max(8, Math.round(estimatedSeconds / demandMod));
+        callChancePerTick = Math.min(0.9, callChancePerTick * demandMod);
+      }
+
       if (car?.isPromoted) {
         estimatedSeconds = Math.max(8, Math.round(estimatedSeconds / (BALANCE_CONFIG.BRANCHES?.SERVICES?.PROMOTER?.speedMultiplier || 2.2)));
         callChancePerTick = Math.min(0.95, callChancePerTick * 2.2);
@@ -6921,6 +7275,12 @@ const PWA_NO_ADS = true;
       if (car?.mods?.audioStripped || car?.mods?.wheelsStripped || car?.strippedMods?.includes('sub') || car?.strippedMods?.includes('wheels')) days += 1;
       if (car?.isPromoted) days = Math.max(1, days - 1);
       if (homeCluster === 'central') days = Math.max(1, days - 1);
+
+      // Региональный спрос и горячие точки ускоряют/тормозят первый звонок
+      const leadCity = car?.currentCity || car?.city || '';
+      const leadDemand = getCityDemandMod(leadCity) * getHotSpotDemandBonus(leadCity, tier);
+      if (leadDemand > 1) days = Math.max(1, Math.round(days / leadDemand));
+      else if (leadDemand < 1) days += 1;
 
       return Math.max(1, days + Math.floor(Math.random() * 2));
     }
@@ -6993,7 +7353,7 @@ const PWA_NO_ADS = true;
     }
 
     // Опыт за сделку зависит от класса авто: дорогие машины двигают прогресс заметнее
-    const DEAL_XP_BY_TIER = { budget: 25, comfort: 35, business: 50, premium: 65, sport: 80, luxury: 100 };
+    const DEAL_XP_BY_TIER = { budget: 40, comfort: 60, business: 100, premium: 140, sport: 180, luxury: 250 };
 
     function generateCarLot(index = 1, forceCity = null, forceCategory = null, playerLevel = 1) {
       const allowedCats = getAllowedMarketCategories(playerLevel);
@@ -7196,6 +7556,13 @@ const PWA_NO_ADS = true;
       const markupFactor = markupRange[0] + Math.random() * (markupRange[1] - markupRange[0]);
       let baseAsking = Math.round((sellerView.estimate * markupFactor) / 5000) * 5000;
       baseAsking += plateExtra;
+
+      // Региональный арбитраж: профильный регион продаёт дешевле, «вычерпанный» рынок — дороже
+      const regionBuyMod = getCityBuyMod(city, tmpl.category);
+      const farmMarkup = 1 + getFarmFatigue(city) * 0.02;
+      if (regionBuyMod !== 1 || farmMarkup !== 1) {
+        baseAsking = Math.max(5000, Math.round((baseAsking * regionBuyMod * farmMarkup) / 5000) * 5000);
+      }
 
       const fullCarProto = {
         ...partialCar,
@@ -8022,7 +8389,7 @@ const PWA_NO_ADS = true;
       return { allowed: true, reason: null };
     }
 
-    function calculateCarrierQuote(car, fromCityLike, toCityLike, isExpress = false, isInsured = false) {
+    function calculateCarrierQuote(car, fromCityLike, toCityLike, isExpress = false, isInsured = false, batchCount = 0) {
       if (!car) {
         return { cost: 0, days: 0, distanceKm: 0, fromCity: null, toCity: null, allowed: false, reason: 'Автомобиль не найден', insuranceCost: 0, isInsured: false };
       }
@@ -8063,7 +8430,9 @@ const PWA_NO_ADS = true;
 
       const carVal = Number(car.currentValue || car.marketValue || car.buyPrice || 100000);
       const insuranceCost = isInsured ? Math.round(carVal * (cfg.INSURANCE_RATE || 0.015)) : 0;
-      const baseFreight = (cfg.BASE_FEE + distanceKm * cfg.KM_RATE + carVal * cfg.VALUE_RATE) * (isExpress ? cfg.EXPRESS_MULTIPLIER : 1);
+      // Пакетная скидка: если по этому маршруту уже едет автовоз игрока, попутная подача дешевле на 20%
+      const batchDiscount = (Number(batchCount) || 0) >= 1 ? 0.8 : 1;
+      const baseFreight = (cfg.BASE_FEE + distanceKm * cfg.KM_RATE + carVal * cfg.VALUE_RATE) * (isExpress ? cfg.EXPRESS_MULTIPLIER : 1) * batchDiscount;
       const cost = Math.round(baseFreight + insuranceCost);
 
       return {
@@ -8075,7 +8444,8 @@ const PWA_NO_ADS = true;
         allowed: true,
         reason: null,
         insuranceCost,
-        isInsured: Boolean(isInsured)
+        isInsured: Boolean(isInsured),
+        batchDiscount
       };
     }
 
@@ -8124,7 +8494,9 @@ const PWA_NO_ADS = true;
       }
 
       const fromCityName = car.currentCity || car.city || 'Москва';
-      const quote = calculateCarrierQuote(car, fromCityName, targetCityLike, isExpress, isInsured);
+      const toCityResolved = (typeof targetCityLike === 'object' && targetCityLike?.id) ? targetCityLike : resolveCityIdentityStrict(targetCityLike);
+      const batchCount = (deliveries || []).filter(d => d && d.status === 'in_carrier_delivery' && d.toCityId === toCityResolved?.id).length;
+      const quote = calculateCarrierQuote(car, fromCityName, targetCityLike, isExpress, isInsured, batchCount);
       if (!quote.allowed) {
         return { allowed: false, reason: quote.reason, quote, targetBranchId: null };
       }
@@ -8371,7 +8743,7 @@ const PWA_NO_ADS = true;
         return { success: false, reason: 'INVALID_CAR', message: 'Автомобиль не указан' };
       }
       const cfg = BALANCE_CONFIG?.REMOTE_INSPECTOR || {
-        MIN_LEVEL: 10,
+        MIN_LEVEL: 7,
         ALLOWED_CATEGORIES: ['business', 'sport', 'premium', 'luxury'],
         ENERGY_COST: 1,
         FEES: { business: 18000, sport: 22000, premium: 40000, luxury: 75000 },
@@ -8382,7 +8754,7 @@ const PWA_NO_ADS = true;
 
       const playerLevel = Number(player?.level || 1);
       if (playerLevel < cfg.MIN_LEVEL) {
-        return { success: false, reason: 'LEVEL_TOO_LOW', message: 'Доступно с 10 уровня (ранг «Магнат»)' };
+        return { success: false, reason: 'LEVEL_TOO_LOW', message: 'Доступно с 7 уровня (ранг «АвтоБарыга»)' };
       }
 
       const tier = car.tier || car.category || 'budget';
@@ -8567,13 +8939,13 @@ const PWA_NO_ADS = true;
 
     // Обработка разовой активации локального продвижения авто (Этап 6)
     function promoteCarListing(car, player) {
-      const minLevel = BALANCE_CONFIG?.BRANCHES?.SERVICES?.MIN_LEVEL || 15;
+      const minLevel = BALANCE_CONFIG?.BRANCHES?.SERVICES?.MIN_LEVEL || 12;
       const promoterCfg = BALANCE_CONFIG?.BRANCHES?.SERVICES?.PROMOTER || { costPerListing: 8000, speedMultiplier: 2.2 };
       if (!car || typeof car !== 'object') {
         return { success: false, reason: 'CAR_NOT_FOUND', message: 'Автомобиль не найден' };
       }
       if ((player?.level || 1) < minLevel) {
-        return { success: false, reason: 'LEVEL_TOO_LOW', message: 'Доступно с 15 уровня (ранг «Легенда Рынка»)' };
+        return { success: false, reason: 'LEVEL_TOO_LOW', message: 'Доступно с 12 уровня' };
       }
       if (!car.branchId || car.logisticsStatus !== 'at_branch') {
         return { success: false, reason: 'NOT_AT_BRANCH', message: 'Продвижение доступно только для авто в филиалах' };
@@ -8838,16 +9210,14 @@ const PWA_NO_ADS = true;
           if (isTutDone) calcEarnedSP += 1;
 
           parsedSave.player.perks = parsedSave.player.perks || {};
-          let allocatedPerks = 0;
           SKILLS_DB.forEach(s => {
-            const v = Math.max(0, Math.min(5, Number(parsedSave.player.perks[s.key]) || 0));
+            const v = Math.max(0, Math.min(s.maxLevel || 5, Number(parsedSave.player.perks[s.key]) || 0));
             parsedSave.player.perks[s.key] = v;
-            allocatedPerks += v;
           });
-          const starterPerkAllocated = (parsedSave.player.perks.mechanic > 0 || parsedSave.player.perks.psychologist > 0 || parsedSave.player.perks.it_diagnostic > 0) ? 1 : 0;
-          const netPerksBought = Math.max(0, allocatedPerks - starterPerkAllocated);
-          const expSP = Math.max(0, calcEarnedSP - netPerksBought);
-          parsedSave.player.skillPoints = Math.max(0, Math.min(55 - netPerksBought, Math.max(Number(parsedSave.player.skillPoints) || 0, expSP)));
+          const starterPerkAllocated = (parsedSave.player.perks.mechanic > 0 || parsedSave.player.perks.psychologist > 0 || parsedSave.player.perks.it_diagnostic > 0 || parsedSave.player.perks.bargain > 0 || parsedSave.player.perks.eye > 0) ? 1 : 0;
+          const netPerksSpent = Math.max(0, getSpentSkillPoints(parsedSave.player.perks) - starterPerkAllocated);
+          const expSP = Math.max(0, calcEarnedSP - netPerksSpent);
+          parsedSave.player.skillPoints = Math.max(0, Math.min(getMaxSkillPointsPool() - netPerksSpent, Math.max(Number(parsedSave.player.skillPoints) || 0, expSP)));
           changed = true;
         }
         if (Array.isArray(parsedSave?.marketCars)) {
@@ -9132,7 +9502,7 @@ const PWA_NO_ADS = true;
             onPointerLeave={onPedalUp}
             onPointerCancel={onPedalUp}
             onContextMenu={(e) => e.preventDefault()}
-            className={`relative w-16 sm:w-20 h-22 sm:h-24 rounded-2xl p-1.5 transition-all duration-75 touch-none flex flex-col items-center justify-between shadow-2xl ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-95'
+            className={`relative w-[70px] sm:w-[84px] h-22 sm:h-24 rounded-2xl p-1.5 transition-all duration-75 touch-none flex flex-col items-center justify-between shadow-2xl ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-95'
               } ${isPressed
                 ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-800 shadow-[0_0_25px_rgba(245,158,11,0.65)] border-2 border-amber-300'
                 : 'bg-gradient-to-b from-slate-600 via-slate-700 to-slate-900 border-2 border-slate-500 hover:border-slate-400 shadow-[0_8px_16px_rgba(0,0,0,0.5)]'
@@ -9147,7 +9517,7 @@ const PWA_NO_ADS = true;
             {/* Верхняя металлическая накладка с перфорацией */}
             <div className="w-full flex justify-between items-center px-1 pt-0.5">
               <div className="w-1.5 h-1.5 rounded-full bg-slate-900/80 border border-slate-400/50"></div>
-              <span className="text-[9px] font-black tracking-widest text-slate-200 uppercase drop-shadow flex items-center gap-0.5">
+              <span className="font-black tracking-widest text-slate-200 uppercase drop-shadow flex items-center gap-0.5 whitespace-nowrap" style={{ fontSize: 'clamp(9px, 2.6vw, 11px)' }}>
                 <i className="fa-solid fa-bolt text-amber-400 text-[8px]"></i> ГАЗ
               </span>
               <div className="w-1.5 h-1.5 rounded-full bg-slate-900/80 border border-slate-400/50"></div>
@@ -9167,7 +9537,7 @@ const PWA_NO_ADS = true;
             {/* Нижняя опора педали */}
             <div className="w-full flex flex-col items-center">
               <div className={`w-10 h-1.5 rounded-full transition-colors ${isPressed ? 'bg-amber-300' : 'bg-slate-400'}`}></div>
-              <span className={`text-[8px] font-black uppercase tracking-tighter mt-0.5 ${isPressed ? 'text-amber-200 animate-pulse' : 'text-slate-300'}`}>
+              <span className={`font-black uppercase tracking-tighter mt-0.5 whitespace-nowrap ${isPressed ? 'text-amber-200 animate-pulse' : 'text-slate-300'}`} style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}>
                 {isPressed ? '🔥 ГАЗУЕТ' : 'ЗАЖАТЬ'}
               </span>
             </div>
@@ -9179,9 +9549,16 @@ const PWA_NO_ADS = true;
       );
     });
 
-    const EngineOscilloscope = React.memo(function EngineOscilloscope({ isDefect, isRevving, isListening, rpm = 850 }) {
+    // Честная телеметрия шума: аномалия слышна прибору только под нагрузкой (2500+ об/мин)
+    const engineNoiseDb = (isDefect, rpm) => Math.round(
+      isDefect ? (rpm >= 2500 ? 104 : 42) : (rpm >= 2500 ? 66 : 38));
+
+    const EngineOscilloscope = React.memo(function EngineOscilloscope({ isDefect, isRevving, isListening, rpm = 850, misfire = false }) {
       const canvasRef = useRef(null);
       const phaseRef = useRef(0);
+      const underLoad = rpm >= 2500;
+      // Прибор честен только под нагрузкой: на холостых дефект выглядит как нормальная волна
+      const showDefect = isDefect && underLoad;
 
       useEffect(() => {
         const canvas = canvasRef.current;
@@ -9222,17 +9599,17 @@ const PWA_NO_ADS = true;
 
           // Отрисовка акустической волны
           ctx.beginPath();
-          ctx.lineWidth = isDefect ? 2.5 : 2;
-          ctx.strokeStyle = isDefect ? '#ff1744' : '#00ff66';
+          ctx.lineWidth = showDefect ? 2.5 : 2;
+          ctx.strokeStyle = showDefect ? '#ff1744' : '#00ff66';
 
           const centerY = h / 2;
           const freq = isRevving ? 0.075 : 0.045;
-          const baseAmp = isDefect ? (isRevving ? 32 : 24) : (isRevving ? 14 : 8);
+          const baseAmp = showDefect ? (isRevving ? 32 : 24) : (isRevving ? 14 : 8);
 
           for (let x = 0; x < w; x++) {
             let spike = 0;
-            if (isDefect) {
-              // Аномальные пики соударения деталей
+            if (showDefect) {
+              // Аномальные пики соударения деталей (вертикальные выбросы стука)
               const spikeTrigger = Math.sin(x * 0.035 + phaseRef.current * (isRevving ? 2.8 : 1.8));
               if (spikeTrigger > 0.72) {
                 spike = (Math.random() * (isRevving ? 22 : 14)) * (Math.random() < 0.5 ? 1 : -1);
@@ -9241,7 +9618,19 @@ const PWA_NO_ADS = true;
               spike = (Math.random() * 2.5 - 1.25);
             }
 
-            const y = centerY + Math.sin(x * freq + phaseRef.current) * baseAmp + spike;
+            let amp = baseAmp;
+            // Провал зажигания (пропуски): локальное «выпадение» волны к центру, только под нагрузкой
+            if (misfire && underLoad) {
+              const seg = (x + Math.floor(phaseRef.current * 14)) % 50; // окно каждые ~44–56 px, плывёт с фазой
+              if (seg >= 40 && seg < 48) {
+                const t = (seg - 40) / 8;
+                const fall = Math.sin(t * Math.PI); // 0→1→0: амплитуда падает к центру окна
+                amp = baseAmp * (1 - 0.85 * fall);
+                spike = spike * (1 - fall) + (Math.random() * 3 - 1.5) * fall; // лёгкий джиттер на провале
+              }
+            }
+
+            const y = centerY + Math.sin(x * freq + phaseRef.current) * amp + spike;
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
@@ -9253,13 +9642,13 @@ const PWA_NO_ADS = true;
 
         render();
         return () => cancelAnimationFrame(frameId);
-      }, [isDefect, isRevving, isListening]);
+      }, [isDefect, isRevving, isListening, underLoad, misfire]);
 
       return (
         <div className="relative w-full h-24 rounded-xl overflow-hidden border border-emerald-500/30 shadow-inner bg-[#040d07]">
           <canvas ref={canvasRef} className="w-full h-full block" />
           <div className="absolute top-1.5 left-2 text-[9px] font-mono font-bold text-emerald-400/80 tracking-wider">
-            CH-1 • 50mV/DIV • {isRevving ? '2500 RPM' : '820 RPM'}
+            CH-1 • 50mV/DIV • {rpm} RPM
           </div>
         </div>
       );
@@ -10956,7 +11345,7 @@ const PWA_NO_ADS = true;
         icon: 'fa-city',
         badge: 'Столица ⚡',
         badgeColor: 'text-amber-300 bg-amber-950/60 border-amber-500/40',
-        trait: 'Звонки покупателей на +25% быстрее, доступнее запчасти на Европу, но выше риск скрытой коррозии от реагентов и залогов банков.',
+        trait: 'Звонки покупателей на +30% быстрее, доступнее запчасти на Европу, но выше риск скрытой коррозии от реагентов и залогов банков.',
         cities: [
           { id: 'msk', name: 'Москва', reg: '777', icon: 'fa-city', desc: 'Крупнейший трафик покупателей и быстрый сбыт' },
           { id: 'podolsk', name: 'Подольск', reg: '50', icon: 'fa-tree-city', desc: 'Гаражная классика и строительные универсалы Подольска' },
@@ -10970,7 +11359,7 @@ const PWA_NO_ADS = true;
         icon: 'fa-ship',
         badge: 'Пруль & JDM 🚢',
         badgeColor: 'text-fuchsia-300 bg-fuchsia-950/60 border-fuchsia-500/40',
-        trait: 'Культ правого руля, контрактные моторы и коробки JDM на -30% дешевле, но есть риски распилов, вваренных планок и фальшивых аукционников.',
+        trait: 'Культ правого руля, контрактные моторы и JDM на 12-15% дешевле, но есть риски распилов, вваренных планок и фальшивых аукционников.',
         cities: [
           { id: 'vld', name: 'Владивосток', reg: '125', icon: 'fa-anchor', desc: 'Морские ворота, Зелёный Угол, культовый JDM' },
           { id: 'khb', name: 'Хабаровск', reg: '27', icon: 'fa-train-subway', desc: 'Континентальный транзитный хаб Дальнего Востока' },
@@ -11016,11 +11405,18 @@ const PWA_NO_ADS = true;
         desc: 'Выгоднее восстанавливать битый хлам и устранять стуки ДВС'
       },
       {
-        id: 'bargainer',
-        title: 'Суетолог с рынка',
+        id: 'trader',
+        title: 'Торгаш с рынка',
         icon: 'fa-comments-dollar',
-        bonusTitle: '+1 ход терпения',
-        desc: 'Продавцы в чате не кидают в ЧС при жестком торге'
+        bonusTitle: 'Задаток-бронь −50%',
+        desc: '+5% скидки за каждый аргумент в торге и вдвое дешевле удалённый задаток за лот'
+      },
+      {
+        id: 'eye',
+        title: 'Сыщик',
+        icon: 'fa-magnifying-glass',
+        bonusTitle: 'Глаз вместо прибора',
+        desc: '+25% шанс вскрыть скрытую шпатлёвку органолептически — экономия на толщиномере'
       },
       {
         id: 'diagnostic',
@@ -11055,7 +11451,7 @@ const PWA_NO_ADS = true;
         badgeClass: 'text-amber-400 bg-amber-950/60 border-amber-500/40',
         cash: 150000,
         debt: 40000,
-        desc: 'Вход сразу в класс «Комфорт», но через 10 игровых дней нужно отдать 40 000 ₽ процентов.'
+        desc: 'Вход сразу в класс «Комфорт», но кредит 40 000 ₽ капает 0.8% в день — гасите скорее!'
       }
     ];
 
@@ -11102,6 +11498,12 @@ const PWA_NO_ADS = true;
       const finalCash = selectedDiff.cash;
       const fullCallsign = nickname.trim() ? `${firstName.trim()} «${nickname.trim()}»` : (firstName.trim() || 'Перекуп');
 
+      // Реальные модификаторы выбранного города (те же CITY_MARKET_MODS, что работают в игре)
+      const REG_TIER_LABELS = { budget: 'бюджет', comfort: 'комфорт', business: 'бизнес', premium: 'премиум', sport: 'спорт', luxury: 'люкс' };
+      const cityBuyEntries = Object.entries(CITY_MARKET_MODS.BUY[selectedCity.id] || {});
+      const cityDemandMod = CITY_MARKET_MODS.DEMAND[selectedCity.id] || 1;
+      const cityDistToMsk = (CITIES_DB.find(x => x.id === selectedCity.id)?.dist) || 0;
+
       const handleConfirm = () => {
         if (sfx?.playCash) sfx.playCash();
         const payload = {
@@ -11126,10 +11528,10 @@ const PWA_NO_ADS = true;
           },
           perks: {
             mechanic: selectedSpec.id === 'mechanic' ? 1 : 0,
-            psychologist: selectedSpec.id === 'bargainer' ? 1 : 0,
+            bargain: selectedSpec.id === 'trader' ? 1 : 0,
+            eye: selectedSpec.id === 'eye' ? 1 : 0,
             it_diagnostic: selectedSpec.id === 'diagnostic' ? 1 : 0,
-            eye: 0,
-            bargain: 0,
+            psychologist: 0,
             logistics: 0,
             media: 0,
             lawyer: 0,
@@ -11329,7 +11731,7 @@ const PWA_NO_ADS = true;
               })}
             </div>
 
-            {/* Описание региональной специфики */}
+            {/* Описание региональной специфики: флейвор кластера + реальные модификаторы города */}
             <div className="text-[10px] text-slate-300 bg-slate-950/90 p-2.5 rounded-xl border border-slate-800/80 leading-snug space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-amber-300">Специфика региона ({selectedCluster?.name || 'Регион'}):</span>
@@ -11338,6 +11740,36 @@ const PWA_NO_ADS = true;
                 </span>
               </div>
               <div className="text-slate-400">{selectedCluster.trait}</div>
+              <div className="pt-1.5 mt-1 border-t border-slate-800/80 space-y-0.5 font-mono text-[9px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 shrink-0">Закупка в г. {selectedCity.name}:</span>
+                  <span className="font-bold text-right">
+                    {cityBuyEntries.length > 0
+                      ? cityBuyEntries.map(([t, m]) => (
+                        <span key={t} className={m < 1 ? 'text-emerald-400' : 'text-rose-400'}>
+                          {REG_TIER_LABELS[t] || t} {m < 1 ? '−' : '+'}{Math.abs(Math.round((1 - m) * 100))}%{' '}
+                        </span>
+                      ))
+                      : <span className="text-slate-400">без модификаторов</span>}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 shrink-0">Скорость сбыта:</span>
+                  <span className={`font-bold ${cityDemandMod > 1 ? 'text-emerald-400' : (cityDemandMod < 1 ? 'text-rose-400' : 'text-slate-400')}`}>
+                    {cityDemandMod > 1 ? `×${cityDemandMod} быстрее` : (cityDemandMod < 1 ? `×${cityDemandMod} медленнее` : 'обычная')}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 shrink-0">Транспорт:</span>
+                  <span className="text-slate-300">🚗 попутка сразу · 🚆 поезд с 3 ур. · ✈️ самолёт с 6 ур.</span>
+                </div>
+                {cityDistToMsk > 1500 && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 shrink-0">До Москвы:</span>
+                    <span className="text-amber-400 font-bold">{cityDistToMsk.toLocaleString()} км — дёшево тут, дорого в столице</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -11349,7 +11781,7 @@ const PWA_NO_ADS = true;
               </label>
               <span className="text-amber-400 font-bold">{selectedSpec.title}</span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {SPECIALIZATIONS.map(s => {
                 const isSelected = selectedSpec.id === s.id;
                 return (
@@ -11424,6 +11856,12 @@ const PWA_NO_ADS = true;
                 {selectedSpec.id === 'diagnostic' ? 'Сканер ELM 327 ✓' : 'Блокнот подборщика'}
               </div>
             </div>
+          </div>
+
+          {/* Бейдж стартового квеста: мотивация пройти обучающую цепочку */}
+          <div className="text-[10px] text-sky-300 font-bold flex items-center justify-center gap-1.5 bg-sky-950/40 border border-sky-500/30 rounded-xl py-1.5 px-2">
+            <i className="fa-solid fa-graduation-cap"></i>
+            <span>Стартовый квест «Курс молодого перекупа»: +5 000 ₽ и +1 очко навыков</span>
           </div>
 
           {/* Кнопка выхода на авторынок */}
@@ -13297,16 +13735,14 @@ const PWA_NO_ADS = true;
               if (isTutDone) calcEarnedSP += 1;
 
               const loadedPerks = { ...defaultPlayer.perks, ...(p.perks || {}) };
-              let allocatedPerks = 0;
               SKILLS_DB.forEach(s => {
-                const v = Math.max(0, Math.min(5, Number(loadedPerks[s.key]) || 0));
+                const v = Math.max(0, Math.min(s.maxLevel || 5, Number(loadedPerks[s.key]) || 0));
                 loadedPerks[s.key] = v;
-                allocatedPerks += v;
               });
-              const starterPerkAllocated = (loadedPerks.mechanic > 0 || loadedPerks.psychologist > 0 || loadedPerks.it_diagnostic > 0) ? 1 : 0;
-              const netPerksBought = Math.max(0, allocatedPerks - starterPerkAllocated);
-              const expSP = Math.max(0, calcEarnedSP - netPerksBought);
-              const finalSkillPoints = Math.max(0, Math.min(55 - netPerksBought, Math.max(Number(p.skillPoints) || 0, expSP)));
+              const starterPerkAllocated = (loadedPerks.mechanic > 0 || loadedPerks.psychologist > 0 || loadedPerks.it_diagnostic > 0 || loadedPerks.bargain > 0 || loadedPerks.eye > 0) ? 1 : 0;
+              const netPerksSpent = Math.max(0, getSpentSkillPoints(loadedPerks) - starterPerkAllocated);
+              const expSP = Math.max(0, calcEarnedSP - netPerksSpent);
+              const finalSkillPoints = Math.max(0, Math.min(getMaxSkillPointsPool() - netPerksSpent, Math.max(Number(p.skillPoints) || 0, expSP)));
 
               return {
                 ...defaultPlayer,
@@ -13599,6 +14035,10 @@ const PWA_NO_ADS = true;
         }
         if (adLoading) return;
         if (adLockRef.current) return;
+        if (isAdCoolingDown()) {
+          showPush('Реклама отдыхает', `Следующий ролик через ${adCooldownLeftSec()} сек.`);
+          return;
+        }
 
         adLockRef.current = true;
         adPausedRef.current = true;
@@ -13609,6 +14049,7 @@ const PWA_NO_ADS = true;
         setAdLoading('energy');
         try {
           await requestRewardedAd('energy');
+          lastAdAtRef.current = Date.now();
           const reward = getAdEnergyReward(energyDrinksTodayRef.current);
           energyDrinksTodayRef.current += 1;
           setPlayer(prev => ({
@@ -13629,14 +14070,19 @@ const PWA_NO_ADS = true;
           showPush('Энергетик!', `Бодрость восстановлена (+${reward}⚡)!`);
           if (sfx?.playSuccess) sfx.playSuccess();
         } catch (e) {
-          setAdsUnavailable(true);
-          setEnergyAdFailed(true);
-          showPush(
-            'Реклама недоступна',
-            isOnline
-              ? 'Не удалось загрузить ролик. Можно купить энергетик.'
-              : 'Нет подключения к интернету. Можно купить энергетик.'
-          );
+          if (e && e.message === 'reward_not_earned') {
+            // Зритель закрыл ролик раньше таймера: реклама жива, награды просто нет
+            showPush('Ролик закрыт раньше времени', 'Досмотрите рекламу до конца, чтобы получить энергетик.');
+          } else {
+            setAdsUnavailable(true);
+            setEnergyAdFailed(true);
+            showPush(
+              'Реклама недоступна',
+              isOnline
+                ? 'Не удалось загрузить ролик. Можно купить энергетик.'
+                : 'Нет подключения к интернету. Можно купить энергетик.'
+            );
+          }
         } finally {
           adLockRef.current = false;
           adPausedRef.current = false;
@@ -15316,6 +15762,16 @@ const PWA_NO_ADS = true;
         setGarageModalTab(initialTab);
         setShowGarageCarModal(true); if (typeof setMobileGarageDetailOpen === "function") setMobileGarageDetailOpen(true);
       }
+
+      // Верстак: при смене авто/вкладки контейнер прокручивается к шапке,
+      // иначе после перерисовки плашка «уезжает», а сверху остаётся пустая полоса
+      const garageWorkbenchScrollRef = useRef(null);
+      useEffect(() => {
+        const el = garageWorkbenchScrollRef.current;
+        if (el && garageModalCarId) {
+          el.scrollTop = 0;
+        }
+      }, [garageModalCarId, garageModalTab]);
       const [activeCarId, setActiveCarId] = useState(null);
 
       // Стейт модального окна коммерческого автовоза (Этап 3B / Этап 4)
@@ -15915,13 +16371,20 @@ const PWA_NO_ADS = true;
             }
           }
         } catch (e) { }
+        // Совет Михалыча не подсовываем во время обучения: он придёт отдельным
+        // отложенным уведомлением уже в основной сессии (см. handleCompleteTutorial)
+        try {
+          const tutDone = localStorage.getItem('reseller_tutorial_completed') === 'true' || localStorage.getItem('auto_empire_tutorial_completed') === 'true';
+          if (!tutDone) return [];
+        } catch (e) { }
+        const now = new Date();
         return [
           {
             id: 'welcome-tip',
             title: 'Совет от Михалыча',
             desc: 'Привет, перекуп! В игре появилась шторка уведомлений. Свайпай сверху вниз в любой момент, чтобы перечитать важные отчеты и историю сделок!',
-            time: '12:00',
-            timestamp: Date.now(),
+            time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+            timestamp: now.getTime(),
             category: 'system',
             read: false
           }
@@ -15992,6 +16455,8 @@ const PWA_NO_ADS = true;
       playerRef.current = player;
       const marketCarsRef = useRef(marketCars);
       marketCarsRef.current = marketCars;
+      // Контекст спроса для чистых генераторов (горячие точки + вычерпанность рынка)
+      window.__marketCtx = { hotSpot: player?.hotSpot || null, farm: player?.farmCity || null, day: player?.day || 1 };
       const travelStateRef = useRef(travelState);
       travelStateRef.current = travelState;
       const isActionProcessingRef = useRef(false);
@@ -16021,7 +16486,7 @@ const PWA_NO_ADS = true;
       const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
       const [adsUnavailable, setAdsUnavailable] = useState(false);
 
-      const canUseAd = !PWA_NO_ADS && BALANCE_CONFIG.ENERGY.ADS_ENABLED && isOnline && !adsUnavailable;
+      const canUseAd = BALANCE_CONFIG.ENERGY.ADS_ENABLED && isOnline && !adsUnavailable;
       const nextAdEnergyReward = getAdEnergyReward(player?.energyDrinksToday || 0);
       const turboFallbackPrice = turboModalCar ? getTurboFallbackPrice(turboModalCar) : BALANCE_CONFIG.ENERGY.TURBO_FALLBACK_PRICE;
 
@@ -16043,6 +16508,11 @@ const PWA_NO_ADS = true;
       const adRequestSeqRef = useRef(0);
       const adLockRef = useRef(false);
       const adPausedRef = useRef(false);
+      // Кулдаун между показами rewarded: не чаще 1 раза в 2–3 минуты (правило AGENTS.md).
+      const AD_COOLDOWN_MS = 2.5 * 60 * 1000;
+      const lastAdAtRef = useRef(0);
+      const isAdCoolingDown = () => Date.now() - lastAdAtRef.current < AD_COOLDOWN_MS;
+      const adCooldownLeftSec = () => Math.max(0, Math.ceil((AD_COOLDOWN_MS - (Date.now() - lastAdAtRef.current)) / 1000));
       const preloadedAdsRef = useRef({});
       const energyDrinksTodayRef = useRef(player.energyDrinksToday || 0);
 
@@ -16067,7 +16537,17 @@ const PWA_NO_ADS = true;
 
       const requestRewardedAd = (placement) => new Promise((resolve, reject) => {
         if (!window.ReactNativeWebView) {
-          reject(new Error('no_native_ads'));
+          // Веб-ветка (сайт/PWA на iPhone): rewarded-блоки РСЯ для сайтов
+          if (!isWebAdsConfigured()) {
+            reject(new Error('no_native_ads'));
+            return;
+          }
+          ensureWebAdsSdk();
+          const timeout = setTimeout(() => reject(new Error('ad_timeout')), 180000);
+          showWebRewardedAd(placement).then(
+            (v) => { clearTimeout(timeout); resolve(v); },
+            (e) => { clearTimeout(timeout); reject(e); }
+          );
           return;
         }
         const requestId = `ad_${++adRequestSeqRef.current}_${Date.now()}`;
@@ -16091,7 +16571,11 @@ const PWA_NO_ADS = true;
       });
 
       const preloadRewardedAd = (placement) => {
-        if (!window.ReactNativeWebView) return;
+        if (!window.ReactNativeWebView) {
+          // В браузере «предзагрузка» — это прогрев SDK РСЯ, сам блок рендерится по клику
+          if (isWebAdsConfigured()) ensureWebAdsSdk();
+          return;
+        }
         try {
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'PRELOAD_REWARDED', placement }));
         } catch (_) { }
@@ -16174,7 +16658,15 @@ const PWA_NO_ADS = true;
       // Промахи «на глаз» подряд: продавец начинает нервничать
       const organolepticMissStreakRef = useRef(0);
       const [diagnosticGame, setDiagnosticGame] = useState(null);
-      const [engineInspection, setEngineInspection] = useState({ selectedNode: null, isRevving: false, diagnosis: null });
+      const [engineInspection, setEngineInspection] = useState({ selectedNode: null, isRevving: false, diagnosis: null, loadedNodes: {} });
+      const loadedNodesRef = useRef({});
+
+      // Сброс осмотра ДВС при смене автомобиля (зависимость строго по id — объект activeCar пересоздаётся при апдейтах):
+      // чинит и «залипший» completed, и накопленные прослушивания под нагрузкой прошлой машины
+      useEffect(() => {
+        loadedNodesRef.current = {};
+        setEngineInspection({ selectedNode: null, isRevving: false, diagnosis: null, loadedNodes: {} });
+      }, [activeCar?.id]);
       const [engineRpm, setEngineRpm] = useState(850);
       const [isPedalActive, setIsPedalActive] = useState(false);
       const engineRpmRef = useRef(850);
@@ -17508,12 +18000,46 @@ const PWA_NO_ADS = true;
           const seasons = ['Зима ❄️', 'Весна 🌱', 'Лето ☀️', 'Осень 🍂'];
           const seasonIndex = (Math.floor((nextDayVal - 1) / 7) + 2) % seasons.length;
           const curSeason = seasons[seasonIndex];
+
+          // Горячая точка спроса: раз в 2-3 дня случайный город получает ажиот на класс авто
+          let hotSpot = p.hotSpot || null;
+          if (hotSpot && (Number(hotSpot.expiresDay) || 0) < nextDayVal) hotSpot = null;
+          if (!hotSpot && Math.random() < 0.4) {
+            const otherCities = CITIES_DB.filter(c => c.name !== (p.currentCity || ''));
+            const pick = otherCities[Math.floor(Math.random() * otherCities.length)];
+            if (pick) {
+              const tierKeys = ['any', 'budget', 'comfort', 'business', 'sport'];
+              const tierLabels = { any: 'на все авто', budget: 'на бюджетные авто', comfort: 'на комфорт-класс', business: 'на бизнес-класс', sport: 'на спорткары' };
+              const hsTier = tierKeys[Math.floor(Math.random() * tierKeys.length)];
+              hotSpot = {
+                cityName: pick.name,
+                tier: hsTier,
+                bonusPct: 12 + Math.floor(Math.random() * 9),
+                expiresDay: nextDayVal + 2
+              };
+              const hsCopy = hotSpot;
+              setTimeout(() => showPush('🔥 Горячая точка!', `В городе ${hsCopy.cityName} ажиот: спрос +${hsCopy.bonusPct}% (${tierLabels[hsCopy.tier]}). Привозите — разберут быстро!`), 600);
+            }
+          }
+
+          // Вычерпанность рынка: дни подряд в одном городе продавцы дорожают, покупатели остывают
+          const curCityName = p.currentCity || 'Москва';
+          const prevFarm = p.farmCity || null;
+          const farmCity = (prevFarm && prevFarm.cityName === curCityName)
+            ? { cityName: curCityName, days: (Number(prevFarm.days) || 1) + 1 }
+            : { cityName: curCityName, days: 1 };
+          if (farmCity.days === 3) {
+            setTimeout(() => showPush('Рынок вычерпан', `Вы ${farmCity.days} дн. подряд в городе ${curCityName}: цены продавцов растут, звонки редеют. Смените город!`), 900);
+          }
+
           return {
             ...p,
             day: nextDayVal,
             season: curSeason,
             cash: p.cash + emergencyGrant,
-            emergencyGrantsUsed: (Number(p.emergencyGrantsUsed) || 0) + (emergencyGrant > 0 ? 1 : 0)
+            emergencyGrantsUsed: (Number(p.emergencyGrantsUsed) || 0) + (emergencyGrant > 0 ? 1 : 0),
+            hotSpot,
+            farmCity
           };
         });
 
@@ -17904,11 +18430,59 @@ const PWA_NO_ADS = true;
         setActiveApp(app);
       };
 
+      // Свайп/назад должны работать на любом слое: если открыта модалка, шторка или
+      // полноэкранная страница — жмём её «назад/закрыть», иначе уходим по истории экранов.
+      const closeTopLayer = () => {
+        try {
+          const layers = document.querySelectorAll('.app-root-shell .fixed.inset-0');
+          let top = null;
+          let topZ = -1;
+          for (let i = 0; i < layers.length; i++) {
+            const el = layers[i];
+            const cs = getComputedStyle(el);
+            if (cs.pointerEvents === 'none' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+            if (parseFloat(cs.opacity || '1') < 0.05) continue;
+            const z = parseInt(cs.zIndex, 10);
+            if (!(z > 0)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.left > 2 || r.top > 2) continue;
+            if (r.width < window.innerWidth * 0.9 || r.height < window.innerHeight * 0.5) continue;
+            if (z >= topZ) { topZ = z; top = el; }
+          }
+          if (!top) return false;
+          const visible = (b) => {
+            if (b.disabled) return false;
+            const r = b.getBoundingClientRect();
+            const cs = getComputedStyle(b);
+            return r.width > 8 && r.height > 8 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < window.innerHeight;
+          };
+          const label = (b) => ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.textContent || '')).toLowerCase().split(' ').join(' ').trim();
+          // Инвариант А: закрываем только по data-back-close, точному «Назад»/«Закрыть»/«✕»
+          // в шапке слоя или иконке из whitelist. Никаких глобальных fallback по слою.
+          const closeWord = /^(назад|закрыть|✕|×)$/;
+          const buttons = Array.prototype.slice.call(top.querySelectorAll('button, [role=button]')).filter(visible);
+          const inHeader = (b) => b.getBoundingClientRect().top < 160;
+          const icon = (b) => b.querySelector('i.fa-xmark, i.fa-times, i.fa-arrow-left, i.fa-chevron-left, i.fa-angle-left, i.fa-long-arrow-alt-left');
+          const pick = buttons.find((b) => b.hasAttribute('data-back-close')) ||
+            buttons.find((b) => inHeader(b) && closeWord.test(label(b))) ||
+            buttons.find((b) => inHeader(b) && icon(b));
+          if (pick) { pick.click(); return true; }
+          // Последний резонный вариант — пустой backdrop с onClick.
+          if (!top.firstElementChild) { top.click(); return true; }
+          return false;
+        } catch (_) {
+          return false;
+        }
+      };
+
       const navigateBack = () => {
+        // Инвариант В: онбординг (регистрация) — обязательный шаг, свайп/Back = NO-OP.
+        if (!player || !player.hasCompletedIntro) return false;
         sfx.playTap();
+        if (closeTopLayer()) return true;
         if (garageModalCarId) {
           setGarageModalCarId(null);
-          return;
+          return true;
         }
         if (activeApp === 'inspect') {
           sfx.stopStethoscope?.();
@@ -17920,11 +18494,10 @@ const PWA_NO_ADS = true;
           const prevApp = newHistory[newHistory.length - 1];
           setNavHistory(newHistory);
           setActiveApp(prevApp);
-        } else {
-          // Если история пуста, всегда мягко возвращаем на рабочий стол
-          setActiveApp('home');
-          setNavHistory(['home']);
+          return true;
         }
+        // Дно истории: NO-OP — без exitApp и без обращения к несуществующему слою.
+        return false;
       };
 
       useEffect(() => {
@@ -17936,7 +18509,12 @@ const PWA_NO_ADS = true;
           if (ok) showPush('Файл сохранения', message || 'Файл сохранения создан.');
           else showPush('Ошибка файла', message || 'Не удалось сохранить файл.');
         };
-        window.__onSaveFileImported = (contentBase64, filename) => {
+        window.__onSaveFileImported = (contentBase64, filename, errorMessage) => {
+          // Пустой base64 — сигнал от RN: импорт не удался, показываем причину без применения сейва.
+          if (!contentBase64) {
+            showPush('Ошибка импорта', errorMessage || 'Не удалось прочитать выбранный файл.');
+            return;
+          }
           try {
             const text = new TextDecoder().decode(base64ToBytes(String(contentBase64 || '')));
             applyImportedSaveText(text, 'file');
@@ -17944,8 +18522,12 @@ const PWA_NO_ADS = true;
             showPush('Ошибка импорта', 'Не удалось прочитать выбранный файл.');
           }
         };
-        // Аппаратная кнопка «Назад» на главном экране открывает штатный диалог выхода
-        window.__openExitModal = () => setIsExitGameModalOpen(true);
+        // Аппаратная кнопка «Назад» на главном экране открывает штатный диалог выхода.
+        // Аудит B3: во время живого обучения (LiveTutorial) exit-модалка под спотлайтом = NO-OP.
+        window.__openExitModal = () => {
+          if (tutorialActiveRef.current) return;
+          setIsExitGameModalOpen(true);
+        };
       }, [activeApp, navHistory]);
 
       const travelToActiveCar = () => {
@@ -18126,8 +18708,9 @@ const PWA_NO_ADS = true;
 
         const starterPlate = generateRandomPlateNumber(chosenCity);
         const starterObd = chosenSpec === 'diagnostic' ? 1 : 0;
-        const patienceBonus = chosenSpec === 'bargainer' ? 1 : 0;
+        const patienceBonus = chosenSpec === 'bargainer' ? 1 : 0; // легаси-специализация старых сейвов
         const repairDiscount = chosenSpec === 'mechanic' ? 0.20 : 0;
+        const depositDiscount = chosenSpec === 'trader' ? 0.5 : 0;
 
         const newPlayer = {
           ...player,
@@ -18146,6 +18729,7 @@ const PWA_NO_ADS = true;
           debt: chosenDebt,
           patienceBonus: patienceBonus,
           repairDiscount: repairDiscount,
+          depositDiscount: depositDiscount,
           boughtCities: [chosenCity],
           equipment: {
             gaugeTier: 0,
@@ -18165,6 +18749,8 @@ const PWA_NO_ADS = true;
             ...(player.perks || {}),
             psychologist: chosenSpec === 'bargainer' ? 1 : 0,
             mechanic: chosenSpec === 'mechanic' ? 1 : 0,
+            bargain: chosenSpec === 'trader' ? 1 : 0,
+            eye: chosenSpec === 'eye' ? 1 : 0,
             it_diagnostic: chosenSpec === 'diagnostic' ? 1 : 0
           },
           garageSlots: 2,
@@ -19142,6 +19728,15 @@ const PWA_NO_ADS = true;
         const revvingBool = r > 1600;
         setEngineInspection(prev => (prev.isRevving !== revvingBool ? { ...prev, isRevving: revvingBool } : prev));
 
+        // Фиксируем прослушивание узла под нагрузкой: один раз на пересечении порога 2500 об/мин
+        if (selectedNode && r >= 2500 && !loadedNodesRef.current[selectedNode]) {
+          loadedNodesRef.current[selectedNode] = true;
+          setEngineInspection(prev => ({
+            ...prev,
+            loadedNodes: { ...(prev.loadedNodes || {}), [selectedNode]: true }
+          }));
+        }
+
         // Если педаль отпущена и вернулись на холостые — глушим непрерывный синтез
         if (!isDown && r <= 850) {
           if (typeof sfx?.stopDynamicEngineSound === 'function') {
@@ -19202,6 +19797,13 @@ const PWA_NO_ADS = true;
         }
 
         if (engineInspection.completed) return;
+
+        // Вердикт принимается только после прослушивания выбранного узла под нагрузкой (2500+ об/мин)
+        if (!engineInspection.loadedNodes?.[engineInspection.selectedNode]) {
+          showPush('Мало данных', 'Перегазуйте до 2500 об/мин, удерживая щуп на узле, и повторите вердикт.');
+          return; // без attempts++ и без штрафа
+        }
+
         const actualFault = activeCar.hidden.engineFault || 'normal';
         const engineIsNormal = actualFault === 'normal';
         const isCorrect = (diagnosis === actualFault) || (actualFault === 'rod_knock' && diagnosis === 'rod_knock');
@@ -19424,8 +20026,8 @@ const PWA_NO_ADS = true;
         const drop = pickTrunkLoot(car);
 
         if (drop.isPlate) {
-          const plate = generateFoundTrunkPlate(car);
-          const bonus = Math.min(50000, Math.max(15000, Number(plate.markup) || 15000));
+          const plate = generateFoundTrunkPlate(car, player?.level || 1);
+          const bonus = Math.max(15000, Number(plate.markup) || 15000);
           setTrunkPlateModal({ carId: car.id, plate, bonus });
           if (sfx?.playSuccess) sfx.playSuccess();
           else if (sfx?.playCash) sfx.playCash();
@@ -20488,7 +21090,9 @@ const PWA_NO_ADS = true;
             currentDeliveries,
             selectedBranch.id
           );
-          quote = calculateCarrierQuote(car, curCity.name, selectedBranch.cityName || selectedBranch.cityId, carrierIsExpress, carrierIsInsured);
+          const toCityForQuote = resolveCityIdentityStrict(selectedBranch.cityName || selectedBranch.cityId);
+          const batchCountForQuote = (currentDeliveries || []).filter(d => d && d.status === 'in_carrier_delivery' && d.toCityId === toCityForQuote?.id).length;
+          quote = calculateCarrierQuote(car, curCity.name, selectedBranch.cityName || selectedBranch.cityId, carrierIsExpress, carrierIsInsured, batchCountForQuote);
           dispatchCheck = canDispatchCarrier(
             car,
             selectedBranch.cityId || selectedBranch.id,
@@ -20758,6 +21362,12 @@ const PWA_NO_ADS = true;
                           {quote.cost.toLocaleString('ru-RU')} ₽
                         </span>
                       </div>
+                      {quote.batchDiscount < 1 && (
+                        <div className="text-[10px] text-emerald-400 font-bold flex items-center gap-1.5 pt-1">
+                          <i className="fa-solid fa-boxes-stacked"></i>
+                          <span>Пакетная скидка −20%: по маршруту уже едет ваш автовоз</span>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -21380,9 +21990,9 @@ const PWA_NO_ADS = true;
           showPush('Уже забронирован', 'Задаток за этот автомобиль уже внесён!');
           return;
         }
-        const depositAmount = 5000;
+        const depositAmount = getRemoteDepositAmount(player);
         if (player.cash < depositAmount) {
-          showPush('Недостаточно средств', 'На балансе нужно минимум 5 000 ₽ для задатка.');
+          showPush('Недостаточно средств', `На балансе нужно минимум ${depositAmount.toLocaleString()} ₽ для задатка.`);
           return;
         }
 
@@ -21400,7 +22010,7 @@ const PWA_NO_ADS = true;
           setTravelState(prev => prev ? { ...prev, isDepositPaid: true, targetedCarId: carId } : prev);
         }
         setTargetedCarId(carId);
-        showPush('Задаток 5 000 ₽ внесён!', `Бронь на ${targetCar.fullName} закреплена в П-Банке. Авто гарантированно защищено от перехвата перекупами!`);
+        showPush(`Задаток ${depositAmount.toLocaleString()} ₽ внесён!`, `Бронь на ${targetCar.fullName} закреплена в П-Банке. Авто гарантированно защищено от перехвата перекупами!`);
       };
 
       const handleRemoteInspection = (car) => {
@@ -21433,7 +22043,7 @@ const PWA_NO_ADS = true;
       const renderRemoteInspectorBlock = (car) => {
         if (!car) return null;
         const cfg = BALANCE_CONFIG?.REMOTE_INSPECTOR || {
-          MIN_LEVEL: 10,
+          MIN_LEVEL: 7,
           ALLOWED_CATEGORIES: ['business', 'sport', 'premium', 'luxury'],
           FEES: { business: 18000, sport: 22000, premium: 40000, luxury: 75000 },
           DEFAULT_FEE: 25000
@@ -21458,7 +22068,7 @@ const PWA_NO_ADS = true;
                 <i className="fa-solid fa-gem text-purple-400"></i>
                 <span>Клуб выездных экспертов</span>
               </span>
-              <span className="font-bold text-slate-400">Открывается на 10 ур. (Магнат)</span>
+              <span className="font-bold text-slate-400">Открывается на 7 ур. (АвтоБарыга)</span>
             </div>
           );
         }
@@ -21508,9 +22118,9 @@ const PWA_NO_ADS = true;
 
       const handleToggleBranchDetailing = (branchId) => {
         const curLevel = playerRef.current?.level || player.level || 1;
-        const minLevel = BALANCE_CONFIG?.BRANCHES?.SERVICES?.MIN_LEVEL || 15;
+        const minLevel = BALANCE_CONFIG?.BRANCHES?.SERVICES?.MIN_LEVEL || 12;
         if (curLevel < minLevel) {
-          showToast('Недоступно', 'Доступно с 15 уровня (ранг «Легенда Рынка»)', 'warning');
+          showToast('Недоступно', 'Доступно с 12 уровня', 'warning');
           return;
         }
         sfx?.playTap?.();
@@ -21748,7 +22358,7 @@ const PWA_NO_ADS = true;
             if (isDepositPaid) {
               carOutcome = {
                 status: 'safe',
-                title: '🛡️ Задаток 5 000 ₽ спас лот!',
+                title: '🛡️ Задаток спас лот!',
                 text: `Удалённый задаток через П-Банк надёжно закрепил ${foundCar.fullName} за вами. Местные перекупы не смогли его перехватить!`,
                 car: foundCar
               };
@@ -21886,6 +22496,10 @@ const PWA_NO_ADS = true;
         let gameMinutes = 120;
 
         if (normalizedMode === 'plane') {
+          if ((player.level || 1) < 6) {
+            showPush('Авиасообщение закрыто', 'Самолёты доступны с 6 уровня — бизнесмены летают, новички едут поездом.');
+            return;
+          }
           if (dist < 200) {
             showPush('Авиасообщение недоступно', 'В близлежащие города (до 200 км) самолёты не летают. Выберите поезд или попутку.');
             return;
@@ -21894,6 +22508,10 @@ const PWA_NO_ADS = true;
           waitSec = 15;
           gameMinutes = 120;
         } else if (normalizedMode === 'train') {
+          if ((player.level || 1) < 3) {
+            showPush('Ж/д кассы закрыты', 'Поезд доступен с 3 уровня. Пока добирайтесь попуткой — дёшево и сурово.');
+            return;
+          }
           cost = Math.max(700, Math.round((2200 + dist * 2.2) * logDiscount));
           waitSec = 35;
           gameMinutes = 540;
@@ -22117,7 +22735,7 @@ const PWA_NO_ADS = true;
           const planeEnergy = BALANCE_CONFIG.calculateTravel('plane', dist).energy;
           const trainEnergy = BALANCE_CONFIG.calculateTravel('train', dist).energy;
           const poputkaEnergy = BALANCE_CONFIG.calculateTravel('car', dist).energy;
-          return { ...city, dist, isLocked, hasFlight, planeCost, trainCost, poputkaCost, planeEnergy, trainEnergy, poputkaEnergy };
+          return { ...city, dist, isLocked, hasFlight, planeCost, trainCost, poputkaCost, planeEnergy, trainEnergy, poputkaEnergy, planeLocked: (player.level || 1) < 6, trainLocked: (player.level || 1) < 3 };
         }).sort((a, b) => a.dist - b.dist);
       }, [player.currentCity, player.level, player.perks.logistics]);
 
@@ -22785,7 +23403,10 @@ const PWA_NO_ADS = true;
           addBankRecord('income', `Продажа ништяка: ${car.easterEgg.title}`, eggBonus, 'other');
           showPush('🎁 Ништяк продан!', `${car.easterEgg.title} принес +${eggBonus.toLocaleString()} ₽!`);
         }
-        addXP((DEAL_XP_BY_TIER[car.tier] || 25) + (analysis.pct >= 20 ? 10 : 0));
+        addXP((DEAL_XP_BY_TIER[car.tier] || 40)
+          + Math.round((Number(finalPrice) || 0) / 25000)
+          + Math.round(Math.max(0, Number(calculatedProfit) || 0) / 1500)
+          + (analysis.pct >= 20 ? 10 : 0));
         targetCar.isSold = true;
         setDeliveries(prev => prev.filter(d => d.carId !== targetCarId));
         setGarage(prev => prev.filter(c => c.id !== targetCarId));
@@ -23044,13 +23665,15 @@ const PWA_NO_ADS = true;
 
       const upgradePerk = (perkKey) => {
         const cur = player.perks[perkKey] || 0;
-        const maxRank = 5;
+        const skillDef = SKILLS_DB.find(s => s.key === perkKey);
+        const maxRank = skillDef?.maxLevel || 5;
         if (cur >= maxRank) {
           showPush('Максимальный навык', `Навык уже прокачан до ${maxRank} уровня!`);
           return;
         }
-        if (player.skillPoints <= 0) {
-          showPush('Нет очков навыков', 'Повышайте уровень персонажа и статус перекупа, чтобы получать очки навыков.');
+        const rankCost = getSkillRankCost(cur + 1);
+        if ((player.skillPoints || 0) < rankCost) {
+          showPush('Нет очков навыков', `Для ранга ${cur + 1} нужно ${rankCost} очк. навыков. Повышайте уровень персонажа и статус перекупа.`);
           return;
         }
         sfx.playCash();
@@ -23060,10 +23683,34 @@ const PWA_NO_ADS = true;
         }
         setPlayer(p => ({
           ...p,
-          skillPoints: p.skillPoints - 1,
+          skillPoints: p.skillPoints - rankCost,
           perks: { ...p.perks, [perkKey]: nextLevel }
         }));
         showPush('Навык улучшен!', `Уровень повышен до ${nextLevel}/${maxRank}!`);
+      };
+
+      const resetPerks = () => {
+        const spent = getSpentSkillPoints(player.perks || {});
+        if (spent <= 0) {
+          showPush('Сброс не нужен', 'У вас нет изученных навыков.');
+          return;
+        }
+        const totalAssets = (Number(player.cash) || 0) + (garage || []).reduce((sum, car) => sum + (Number(car?.currentValue) || 0), 0);
+        const resetCost = roundPrice(50000 + totalAssets * 0.05);
+        if ((player.cash || 0) < resetCost) {
+          sfx.playBuzzer?.();
+          showPush('Недостаточно средств', `Переобучение у наставника стоит ${resetCost.toLocaleString()} ₽.`);
+          return;
+        }
+        sfx.playCash();
+        setPlayer(p => ({
+          ...p,
+          cash: p.cash - resetCost,
+          skillPoints: (p.skillPoints || 0) + getSpentSkillPoints(p.perks || {}),
+          perks: Object.fromEntries(Object.keys(p.perks || {}).map(key => [key, 0]))
+        }));
+        addBankRecord('expense', 'Переобучение навыков (сброс перков)', resetCost, 'other');
+        showPush('Навыки сброшены!', `Возвращено ${spent} очк. навыков за ${resetCost.toLocaleString()} ₽. Распределите их заново.`);
       };
 
       const currentTheme = settings.theme === 'neon' ? 'theme-neon bg-[#07111f] border-pink-500/40 text-pink-50' :
@@ -23099,7 +23746,7 @@ const PWA_NO_ADS = true;
           xp: 0,
           rank: getRankByLevel(level).title,
           claimedRankBonuses: earnedRanks,
-          skillPoints: Math.min(55, sp)
+          skillPoints: Math.min(getMaxSkillPointsPool(), sp)
         }));
         showPush('Режим разработчика', `Установлен уровень ${level} (${sp} SP)`);
       };
@@ -23385,11 +24032,21 @@ const PWA_NO_ADS = true;
             }
           }
 
-          Object.keys(data).forEach(k => {
-            if (typeof data[k] === 'string') {
+          // Аудит B1: белый список ключей = как в collectSaveBackup (baryga_/reseller_/player);
+          // запись неатомарна — при ошибке (квота и т.п.) откатываем уже записанные ключи.
+          const importableKeys = Object.keys(data).filter(k =>
+            typeof data[k] === 'string' &&
+            (k.startsWith('baryga_') || k.startsWith('reseller_') || k === 'player'));
+          const writtenKeys = [];
+          try {
+            importableKeys.forEach(k => {
               localStorage.setItem(k, data[k]);
-            }
-          });
+              writtenKeys.push(k);
+            });
+          } catch (storageErr) {
+            writtenKeys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+            throw storageErr;
+          }
 
           // Обновление React-стейтов логистики при импорте строго с фоллбэками
           if (sanitizedSave) {
@@ -23515,6 +24172,26 @@ const PWA_NO_ADS = true;
           localStorage.setItem('auto_empire_tutorial_completed', 'true');
         } catch (e) { }
 
+        // Отложенный совет Михалыча: приходит уже в основной сессии, с актуальным временем
+        setTimeout(() => {
+          try {
+            const now = new Date();
+            setNotifications(prev => {
+              const list = Array.isArray(prev) ? prev : [];
+              if (list.some(n => n && n.id === 'welcome-tip')) return list;
+              return [{
+                id: 'welcome-tip',
+                title: 'Совет от Михалыча',
+                desc: 'Привет, перекуп! В игре появилась шторка уведомлений. Свайпай сверху вниз в любой момент, чтобы перечитать важные отчеты и историю сделок!',
+                time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+                timestamp: now.getTime(),
+                category: 'system',
+                read: false
+              }, ...list].slice(0, 100);
+            });
+          } catch (_) { }
+        }, 2500);
+
         // Восстанавливаем состояние игрока до обучения:
         // Никакие деньги, опыт или ачивки с обучения не попадают в реальную игру!
         if (tutorialPreStateRef.current) {
@@ -23597,7 +24274,7 @@ const PWA_NO_ADS = true;
       const handleTouchEnd = (e) => {
         if (!e.changedTouches || e.changedTouches.length === 0) return;
         const target = touchStartTarget.current;
-        if (target && (target.closest('input') || target.closest('button') || target.closest('select') || target.closest('.overflow-x-auto') || target.closest('textarea') || target.closest('canvas'))) {
+        if (target && (target.closest('input') || target.closest('select') || target.closest('.overflow-x-auto') || target.closest('textarea') || target.closest('canvas'))) {
           return;
         }
 
@@ -23610,12 +24287,14 @@ const PWA_NO_ADS = true;
         // 1. Свайп сверху вниз от верхнего края экрана (шторка уведомлений)
         const isTopEdgeSwipeDown = startY <= 100 && deltaY > 45 && Math.abs(deltaX) < 85;
         if (isTopEdgeSwipeDown) {
+          suppressClickUntil = Date.now() + 700;
           openNotificationDrawer();
           return;
         }
 
         // 2. Свайп снизу вверх при открытой шторке (закрыть шторку)
         if (isNotificationDrawerOpen && deltaY < -40) {
+          suppressClickUntil = Date.now() + 700;
           setIsNotificationDrawerOpen(false);
           return;
         }
@@ -23628,6 +24307,7 @@ const PWA_NO_ADS = true;
         const isGeneralBackSwipe = deltaX > 85 && Math.abs(deltaY) < 45;
 
         if (isLeftEdgeSwipe || isRightEdgeSwipe || isGeneralBackSwipe) {
+          suppressClickUntil = Date.now() + 700;
           navigateBack();
         }
       };
@@ -24846,7 +25526,7 @@ const PWA_NO_ADS = true;
                   <p className="text-xs text-slate-300 text-left leading-relaxed">
                     {canUseAd && !energyAdFailed
                       ? 'Посмотрите короткий рекламный ролик и сразу восполните энергию. Это бесплатно.'
-                      : PWA_NO_ADS ? 'Купить энергетик за рубли.' : 'Реклама не загрузилась. Можно купить энергетик.'}
+                      : 'Реклама не загрузилась. Можно купить энергетик.'}
                   </p>
                 </div>
                 <div className="space-y-2 pt-1">
@@ -24939,7 +25619,7 @@ const PWA_NO_ADS = true;
                     <br /><br />
                     {canUseAd && !turboAdFailed
                       ? 'Вы можете поднять объявление в ТОП прямо сейчас за просмотр короткого спонсорского ролика — звонок платежеспособного клиента придёт сразу после просмотра.'
-                      : PWA_NO_ADS ? `Можно сразу вызвать покупателя за ${turboFallbackPrice.toLocaleString()} ₽.` : `Реклама не загрузилась. Можно сразу вызвать покупателя за ${turboFallbackPrice.toLocaleString()} ₽.`}
+                      : `Реклама не загрузилась. Можно сразу вызвать покупателя за ${turboFallbackPrice.toLocaleString()} ₽.`}
                   </p>
                 </div>
 
@@ -24953,6 +25633,10 @@ const PWA_NO_ADS = true;
                         handleTurboFallback();
                         return;
                       }
+                      if (isAdCoolingDown()) {
+                        showPush('Реклама отдыхает', `Турбо-звонок за ролик будет доступен через ${adCooldownLeftSec()} сек.`);
+                        return;
+                      }
                       const target = turboModalCar;
                       adLockRef.current = true;
                       adPausedRef.current = true;
@@ -24963,6 +25647,7 @@ const PWA_NO_ADS = true;
                       setAdLoading('turbo');
                       try {
                         await requestRewardedAd('turbo');
+                        lastAdAtRef.current = Date.now();
                         adPausedRef.current = false;
                         setTurboModalCar(null);
                         setTurboAdFailed(false);
@@ -24970,12 +25655,16 @@ const PWA_NO_ADS = true;
                         triggerBuyerCallForCar(target);
                         showPush('🔥 Покупатель на линии!', 'Ответьте на входящий звонок');
                       } catch (e) {
-                        setAdsUnavailable(true);
-                        setTurboAdFailed(true);
-                        showPush(
-                          'Реклама не загрузилась',
-                          `Можно вызвать покупателя за ${turboFallbackPrice.toLocaleString()} ₽.`
-                        );
+                        if (e && e.message === 'reward_not_earned') {
+                          showPush('Ролик закрыт раньше времени', 'Досмотрите рекламу до конца, чтобы вызвать покупателя.');
+                        } else {
+                          setAdsUnavailable(true);
+                          setTurboAdFailed(true);
+                          showPush(
+                            'Реклама не загрузилась',
+                            `Можно вызвать покупателя за ${turboFallbackPrice.toLocaleString()} ₽.`
+                          );
+                        }
                       } finally {
                         adLockRef.current = false;
                         adPausedRef.current = false;
@@ -26292,7 +26981,7 @@ const PWA_NO_ADS = true;
                                       {!car.isDepositPaid ? (
                                         <button
                                           onClick={() => payCarDeposit(car.id)}
-                                          title="Внести задаток 5 000 ₽ через П-Банк (защита от перекупа)"
+                                          title={`Внести задаток ${getRemoteDepositAmount(player).toLocaleString()} ₽ через П-Банк (защита от перекупа)`}
                                           className="px-2.5 py-2 bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/40 hover:text-white text-emerald-400 rounded-xl text-xs font-bold active:scale-95 transition flex items-center gap-1"
                                         >
                                           <i className="fa-solid fa-shield-halved"></i>
@@ -26635,6 +27324,12 @@ const PWA_NO_ADS = true;
                                 <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800/90 text-xs text-slate-300 italic leading-relaxed shadow-inner">
                                   «{selectedCar.description || 'Продам автомобиль в хорошем состоянии. Ездил аккуратно, все расходники менялись вовремя. Сел и поехал. Любые проверки приветствуются, торг строго у капота!'}»
                                 </div>
+                                {getCarSymptomHint(selectedCar) && (
+                                  <div className="bg-amber-950/30 border border-amber-500/30 rounded-2xl px-3.5 py-2.5 text-[11px] text-amber-200/90 leading-snug flex items-start gap-2">
+                                    <i className="fa-solid fa-ear-listen text-amber-400 mt-0.5 shrink-0"></i>
+                                    <span><strong className="font-bold">Заметно при осмотре:</strong> {getCarSymptomHint(selectedCar)}.</span>
+                                  </div>
+                                )}
                               </div>
                               <div className="text-[10px] text-slate-500 flex items-center justify-between pt-1">
                                 <span>Объявление №{selectedCar.adNumber || '74291'}</span>
@@ -26737,7 +27432,7 @@ const PWA_NO_ADS = true;
                                       className="py-3.5 px-3 bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/40 text-emerald-400 hover:text-white font-bold rounded-2xl text-xs active:scale-95 transition flex items-center justify-center gap-1.5 shadow text-center leading-snug whitespace-normal"
                                     >
                                       <i className="fa-solid fa-shield-halved shrink-0"></i>
-                                      <span>Задаток 5 000 ₽ (Бронь)</span>
+                                      <span>Задаток {getRemoteDepositAmount(player).toLocaleString()} ₽ (Бронь)</span>
                                     </button>
                                   )}
                                   <button
@@ -26838,7 +27533,7 @@ const PWA_NO_ADS = true;
                             {activeCar.isDepositPaid ? (
                               <div className="px-3 py-2 bg-emerald-950/90 border border-emerald-500/60 text-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0">
                                 <i className="fa-solid fa-shield-halved text-emerald-400"></i>
-                                <span>🛡️ Задаток 5 000 ₽ внесён</span>
+                                <span>🛡️ Задаток {getRemoteDepositAmount(player).toLocaleString()} ₽ внесён</span>
                               </div>
                             ) : (
                               <button
@@ -26846,7 +27541,7 @@ const PWA_NO_ADS = true;
                                 className="py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shrink-0"
                               >
                                 <i className="fa-solid fa-shield-halved"></i>
-                                <span>Внести задаток 5 000 ₽</span>
+                                <span>Внести задаток {getRemoteDepositAmount(player).toLocaleString()} ₽</span>
                               </button>
                             )}
                           </div>
@@ -27130,8 +27825,8 @@ const PWA_NO_ADS = true;
                               <span className="text-[9px] font-mono text-slate-400 mt-0.5">
                                 {engineInspection.selectedNode ? (
                                   engineFaultAtNode(activeCar, engineInspection.selectedNode)
-                                    ? `Шум узла: ${Math.round(45 + (engineRpm / 6500) * 65)} дБ (Аномалия ⚠️)`
-                                    : `Шум узла: ${Math.round(35 + (engineRpm / 6500) * 35)} дБ (Норма ✓)`
+                                    ? `Шум узла: ${engineNoiseDb(true, engineRpm)} дБ ${engineRpm >= 2500 ? '(Аномалия ⚠️)' : '(Тихо)'}`
+                                    : `Шум узла: ${engineNoiseDb(false, engineRpm)} дБ (Норма ✓)`
                                 ) : 'Щуп в воздухе'}
                               </span>
                               <div className="w-24 sm:w-32 bg-slate-900 h-1.5 rounded-full overflow-hidden mt-1 border border-slate-800">
@@ -27308,15 +28003,17 @@ const PWA_NO_ADS = true;
                             </span>
                             <span className={`font-mono font-bold px-2 py-0.5 rounded text-[9px] ${!engineInspection.selectedNode
                               ? 'bg-slate-900 text-slate-400 border border-slate-800'
-                              : engineFaultAtNode(activeCar, engineInspection.selectedNode)
+                              : (engineFaultAtNode(activeCar, engineInspection.selectedNode) && engineRpm >= 2500)
                                 ? 'bg-rose-950 text-rose-300 border border-rose-500/40 animate-pulse'
                                 : 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
                               }`}>
                               {!engineInspection.selectedNode
                                 ? 'ОЖИДАНИЕ ЩУПА'
                                 : engineFaultAtNode(activeCar, engineInspection.selectedNode)
-                                  ? `ШУМ: ${engineInspection.isRevving ? '104' : '88'} дБ (АНОМАЛИЯ ⚠️)`
-                                  : `ШУМ: ${engineInspection.isRevving ? '66' : '48'} дБ (НОРМА ✓)`}
+                                  ? (engineRpm >= 2500
+                                    ? `ШУМ: ${engineNoiseDb(true, engineRpm)} дБ (АНОМАЛИЯ ⚠️)`
+                                    : `ШУМ: ${engineNoiseDb(true, engineRpm)} дБ (ТИХО)`)
+                                  : `ШУМ: ${engineNoiseDb(false, engineRpm)} дБ (НОРМА ✓)`}
                             </span>
                           </div>
 
@@ -27326,6 +28023,12 @@ const PWA_NO_ADS = true;
                             isRevving={Boolean(engineInspection.isRevving)}
                             isListening={Boolean(engineInspection.selectedNode)}
                             rpm={engineRpm}
+                            misfire={Boolean(
+                              activeCar?.mechanicalDefect === 'distributor' ||
+                              activeCar?.mechanicalDefect?.id === 'distributor' ||
+                              (activeCar?.obdErrors || []).some(e => e && ['P0300', 'P0301', 'P0302', 'P0303', 'P0304'].includes(e.code)) ||
+                              (activeCar?.knownDefects || []).includes('carb_jets')
+                            )}
                           />
 
                           {/* Текстовая подсказка симптома */}
@@ -27335,6 +28038,11 @@ const PWA_NO_ADS = true;
                               <strong className={engineFaultAtNode(activeCar, engineInspection.selectedNode) ? 'text-amber-300' : 'text-emerald-400'}>
                                 {engineInspection.activeClue}
                               </strong>
+                              <div className={`mt-1 text-[9px] font-bold ${engineInspection.loadedNodes?.[engineInspection.selectedNode] ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                {engineInspection.loadedNodes?.[engineInspection.selectedNode]
+                                  ? '✓ прослушано под нагрузкой'
+                                  : 'не прослушано под нагрузкой — перегазуйте, удерживая щуп на узле'}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -29756,7 +30464,7 @@ const PWA_NO_ADS = true;
                               {/* Кнопки действий филиала */}
                               <div className="flex items-center gap-2 flex-wrap">
                                 {/* Переключатель сдельного авто-детейлинга (Этап 6) */}
-                                {player.level >= (BALANCE_CONFIG.BRANCHES?.SERVICES?.MIN_LEVEL || 15) ? (
+                                {player.level >= (BALANCE_CONFIG.BRANCHES?.SERVICES?.MIN_LEVEL || 12) ? (
                                   <button
                                     type="button"
                                     onClick={() => handleToggleBranchDetailing(branch.id)}
@@ -29772,10 +30480,10 @@ const PWA_NO_ADS = true;
                                 ) : (
                                   <div
                                     className="px-2.5 py-1.5 bg-slate-800/40 border border-slate-700/50 text-slate-500 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-not-allowed opacity-60"
-                                    title="Требуется 15 уровень (ранг «Легенда Рынка»)"
+                                    title="Требуется 12 уровень"
                                   >
                                     <i className="fa-solid fa-lock text-[10px]"></i>
-                                    <span>Детейлинг (ур. 15)</span>
+                                    <span>Детейлинг (ур. 12)</span>
                                   </div>
                                 )}
 
@@ -30731,12 +31439,13 @@ const PWA_NO_ADS = true;
                       </div>
 
                       {/* МОДАЛЬНОЕ ОКНО "ОБ АВТО / ОТЧЕТ И ВЕРСТАК" ДЛЯ УЗКИХ ЭКРАНОВ (MD:HIDDEN) */}
-                      {(garageModalCarId || showGarageCarModal) && (() => {
+                      {/* Только по id: после swipe/back (navigateBack сбрасывает id) слой должен закрываться */}
+                      {garageModalCarId && (() => {
                         const modalCar = garage.find(c => c.id === (garageModalCarId || (selectedGarageCar && selectedGarageCar.id)));
                         if (!modalCar) return null;
                         return (
-                          <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col lg:hidden overflow-hidden">
-                            <div className="flex-1 min-h-0 overflow-y-auto px-0 pt-3 custom-scrollbar pb-32">
+                          <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col lg:hidden overflow-hidden overscroll-none">
+                            <div ref={garageWorkbenchScrollRef} className="flex-1 min-h-0 overflow-y-auto px-0 pt-3 custom-scrollbar pb-32 overscroll-contain">
                               {renderGarageWorkstation(modalCar, true, () => { setGarageModalCarId(null); setShowGarageCarModal(false); })}
                             </div>
                           </div>
@@ -31034,7 +31743,7 @@ const PWA_NO_ADS = true;
                       {SKILLS_DB.map(s => {
                         const cur = player.perks[s.key] || 0;
                         const maxRank = s.maxLevel || 5;
-                        const skillCost = s.cost || 1;
+                        const skillCost = getSkillRankCost(cur + 1);
                         const canUpgrade = (player.skillPoints || 0) >= skillCost && cur < maxRank;
                         return (
                           <div key={s.key} className={`border p-3.5 rounded-2xl flex items-center justify-between gap-3 shadow-md transition-all ${settings.theme === 'light' ? 'bg-white border-slate-200 hover:border-purple-300' : 'bg-slate-900 border-slate-800 hover:border-purple-500/30'}`}>
@@ -31043,9 +31752,9 @@ const PWA_NO_ADS = true;
                                 <span>{s.title}</span>
                                 <span className={`font-mono font-normal text-[11px] ${settings.theme === 'light' ? 'text-purple-600' : 'text-purple-300'}`}>({cur} / {maxRank})</span>
                               </div>
-                              {/* 5-сегментная шкала прогресса */}
+                              {/* Сегментная шкала прогресса */}
                               <div className="flex items-center gap-1 mt-1.5">
-                                {[1, 2, 3, 4, 5].map((step) => (
+                                {Array.from({ length: maxRank }, (_, i) => i + 1).map((step) => (
                                   <div
                                     key={step}
                                     className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step <= cur
@@ -31076,6 +31785,18 @@ const PWA_NO_ADS = true;
                         );
                       })}
                     </div>
+
+                    {/* Переобучение: сброс всех навыков за деньги */}
+                    {getSpentSkillPoints(player.perks || {}) > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetPerks}
+                        className={`w-full p-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 ${settings.theme === 'light' ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-rose-950/40 border-rose-500/30 text-rose-300 hover:bg-rose-900/40'}`}
+                      >
+                        <i className="fa-solid fa-rotate-left"></i>
+                        <span>Переобучение: вернуть {getSpentSkillPoints(player.perks || {})} очк. за {roundPrice(50000 + ((Number(player.cash) || 0) + (garage || []).reduce((sum, car) => sum + (Number(car?.currentValue) || 0), 0)) * 0.05).toLocaleString()} ₽</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -31162,8 +31883,8 @@ const PWA_NO_ADS = true;
                             <div className="text-xs text-white font-bold truncate">{tCar.fullName}</div>
                             <div className="text-[10px] text-slate-400 leading-snug">
                               {tCar.isDepositPaid
-                                ? 'Задаток 5 000 ₽ уже внесен. Машина зафиксирована за вами и гарантированно дождётся вашего приезда!'
-                                : 'Внесите предоплату 5 000 ₽ через П-Банк, чтобы местные перекупы не смогли перехватить автомобиль, пока вы находитесь в дороге.'}
+                                ? `Задаток ${getRemoteDepositAmount(player).toLocaleString()} ₽ уже внесен. Машина зафиксирована за вами и гарантированно дождётся вашего приезда!`
+                                : `Внесите предоплату ${getRemoteDepositAmount(player).toLocaleString()} ₽ через П-Банк, чтобы местные перекупы не смогли перехватить автомобиль, пока вы находитесь в дороге.`}
                             </div>
                             {!tCar.isDepositPaid && (
                               <button
@@ -31171,7 +31892,7 @@ const PWA_NO_ADS = true;
                                 className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 shadow transition"
                               >
                                 <i className="fa-solid fa-lock"></i>
-                                <span>Внести задаток 5 000 ₽</span>
+                                <span>Внести задаток {getRemoteDepositAmount(player).toLocaleString()} ₽</span>
                               </button>
                             )}
                           </div>
@@ -31682,7 +32403,7 @@ const PWA_NO_ADS = true;
                             </div>
 
                             <div className="text-[10px] text-rose-300/90 leading-snug bg-rose-950/40 p-2.5 rounded-xl border border-rose-500/30">
-                              ⚠️ Высокий риск (38%): пока вы в пути ({travelState.pendingTimeMinutes <= 60 ? `${travelState.pendingTimeMinutes} мин.` : `${(travelState.pendingTimeMinutes / 60).toFixed(1)} ч.`}) на попутке, целевую машину может забрать местный перекуп! Внесите задаток 5 000 ₽ через П-Банк, чтобы застраховать лот.
+                              ⚠️ Высокий риск (38%): пока вы в пути ({travelState.pendingTimeMinutes <= 60 ? `${travelState.pendingTimeMinutes} мин.` : `${(travelState.pendingTimeMinutes / 60).toFixed(1)} ч.`}) на попутке, целевую машину может забрать местный перекуп! Внесите задаток {getRemoteDepositAmount(player).toLocaleString()} ₽ через П-Банк, чтобы застраховать лот.
                             </div>
                           </div>
                         )}
@@ -31715,7 +32436,7 @@ const PWA_NO_ADS = true;
                                   className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 shadow transition"
                                 >
                                   <i className="fa-solid fa-shield-halved"></i>
-                                  <span>Внести задаток 5 000 ₽ (100% бронь)</span>
+                                  <span>Внести задаток {getRemoteDepositAmount(player).toLocaleString()} ₽ (100% бронь)</span>
                                 </button>
                               ) : (
                                 <div className="text-[10px] text-emerald-400 text-center font-bold py-1 bg-emerald-950/60 rounded-xl border border-emerald-500/30">
@@ -31883,36 +32604,41 @@ const PWA_NO_ADS = true;
                           ) : (
                             <div className="grid grid-cols-3 gap-1.5 text-center">
                               <button
-                                disabled={!c.hasFlight}
+                                disabled={!c.hasFlight || c.planeLocked}
                                 onClick={() => executeDirectTravel(c.name, 'plane', targetedCarId)}
-                                className={`p-2 rounded-xl transition travel-btn-plane ${!c.hasFlight
+                                className={`p-2 rounded-xl transition travel-btn-plane ${(!c.hasFlight || c.planeLocked)
                                   ? 'bg-slate-950/40 border border-slate-800/60 opacity-40 cursor-not-allowed'
                                   : (player.energy || 0) < (c.planeEnergy || 10)
                                     ? 'bg-rose-950/40 border border-rose-500/40 opacity-70'
                                     : 'bg-indigo-950/70 border border-indigo-500/40 hover:bg-indigo-900 active:scale-95'
                                   }`}
                               >
-                                <div className={`text-[10px] font-bold ${!c.hasFlight ? 'text-slate-500' : 'text-indigo-300'}`}>
-                                  ✈️ {!c.hasFlight ? 'Нет рейса' : 'Самолёт'}
+                                <div className={`text-[10px] font-bold ${(!c.hasFlight || c.planeLocked) ? 'text-slate-500' : 'text-indigo-300'}`}>
+                                  ✈️ {c.planeLocked ? 'С 6 ур.' : (!c.hasFlight ? 'Нет рейса' : 'Самолёт')}
                                 </div>
                                 <div className="text-[11px] font-mono font-bold text-white mt-0.5">
-                                  {!c.hasFlight ? '—' : `${c.planeCost.toLocaleString()} ₽`}
+                                  {(!c.hasFlight || c.planeLocked) ? '—' : `${c.planeCost.toLocaleString()} ₽`}
                                 </div>
-                                {c.hasFlight && (
+                                {c.hasFlight && !c.planeLocked && (
                                   <div className="text-[9px] font-mono font-bold text-indigo-400 mt-0.5">{c.planeEnergy || 10}⚡</div>
                                 )}
                               </button>
 
                               <button
+                                disabled={c.trainLocked}
                                 onClick={() => executeDirectTravel(c.name, 'train', targetedCarId)}
-                                className={`p-2 rounded-xl active:scale-95 transition travel-btn-train ${(player.energy || 0) < (c.trainEnergy || 25)
-                                  ? 'bg-rose-950/40 border border-rose-500/40 opacity-70'
-                                  : 'bg-sky-950/70 border border-sky-500/40 hover:bg-sky-900'
+                                className={`p-2 rounded-xl transition travel-btn-train ${c.trainLocked
+                                  ? 'bg-slate-950/40 border border-slate-800/60 opacity-40 cursor-not-allowed'
+                                  : (player.energy || 0) < (c.trainEnergy || 25)
+                                    ? 'bg-rose-950/40 border border-rose-500/40 opacity-70'
+                                    : 'bg-sky-950/70 border border-sky-500/40 hover:bg-sky-900 active:scale-95'
                                   }`}
                               >
-                                <div className="text-[10px] text-sky-300 font-bold">🚆 Поезд</div>
-                                <div className="text-[11px] font-mono font-bold text-white mt-0.5">{c.trainCost.toLocaleString()} ₽</div>
-                                <div className="text-[9px] font-mono font-bold text-sky-400 mt-0.5">{c.trainEnergy || 25}⚡</div>
+                                <div className={`text-[10px] font-bold ${c.trainLocked ? 'text-slate-500' : 'text-sky-300'}`}>{c.trainLocked ? '🔒 С 3 ур.' : '🚆 Поезд'}</div>
+                                <div className="text-[11px] font-mono font-bold text-white mt-0.5">{c.trainLocked ? '—' : `${c.trainCost.toLocaleString()} ₽`}</div>
+                                {!c.trainLocked && (
+                                  <div className="text-[9px] font-mono font-bold text-sky-400 mt-0.5">{c.trainEnergy || 25}⚡</div>
+                                )}
                               </button>
 
                               <button
@@ -32696,6 +33422,7 @@ const PWA_NO_ADS = true;
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
+                      data-back-close
                       onClick={() => {
                         if (sfx && sfx.playTap) sfx.playTap();
                         setIsExitGameModalOpen(false);
@@ -32760,7 +33487,7 @@ const PWA_NO_ADS = true;
                     </div>
                     <div>
                       <div className="font-bold text-white text-xs mb-1">3. Реклама и рекламный SDK</div>
-                      <p className="text-slate-400 text-[11px]">В веб-версии реклама не используется.</p>
+                      <p className="text-slate-400 text-[11px]">Для показа рекламы с вознаграждением используется Yandex Mobile Ads. Яндекс может обрабатывать рекламный идентификатор устройства (AD_ID), модель устройства, версию ОС, IP-адрес и сведения о показе/клике — для подбора рекламы, ограничения частоты и защиты от мошенничества. Разработчик получает только агрегированную статистику. Персонализацию можно отключить в настройках Android → Google → Реклама. Политика Яндекса: yandex.ru/legal/confidential</p>
                     </div>
                     <div>
                       <div className="font-bold text-white text-xs mb-1">4. Право на удаление данных</div>
@@ -35761,14 +36488,6 @@ const PWA_NO_ADS = true;
     const rootElement = document.getElementById('root');
     const root = ReactDOM.createRoot(rootElement);
     root.render(<GameRoot />);
-  </script>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
-      });
-    }
   </script>
 </body>
 
