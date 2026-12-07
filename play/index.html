@@ -10183,6 +10183,12 @@
                 const r = tEl.getBoundingClientRect();
                 if (r.width > 0 && r.height > 0) {
                   setTargetRect({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom });
+                  // Цель уехала за пределы экрана (случайный тап/скролл) — дотягиваем её обратно,
+                  // иначе диалог может встать над ней и заблокировать единственную рабочую кнопку.
+                  const vh = window.innerHeight || 800;
+                  if (r.top < 8 || r.bottom > vh - 8) {
+                    try { tEl.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) { }
+                  }
                 }
               } else {
                 setTargetRect(null);
@@ -10425,10 +10431,7 @@
                 </span>
                 <h2 className="text-xl font-black text-white mt-2">Напутствие Михалыча</h2>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  «Красава! Ты освоил полный боевой цикл перекупа: нашёл вариант на рынке, проверил кузов толщиномером, сбил цену у капота и оформил сделку с первым клиентом!»
-                </p>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  «Всю науку за один раз не запомнишь. Я собрал для тебя подробную памятку по всем приборам, торгам, верстаку и МРЭО — держи под рукой».
+                  «Красава! Ты прошёл полный цикл: нашёл вариант, проверил кузов, сбил цену и закрыл сделку!»
                 </p>
                 <button
                   type="button"
@@ -10440,7 +10443,7 @@
                   <span className="text-amber-400">↗</span>
                 </button>
                 <p className="text-[10px] text-emerald-400/90">
-                  Деньги и опыт обучения не переносятся в игру — на старте у вас ваш собственный капитал.
+                  Деньги обучения не переносятся — на старте свой капитал.
                 </p>
               </div>
 
@@ -10448,27 +10451,23 @@
               <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 text-left space-y-2">
                 <div className="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <i className="fa-solid fa-lightbulb"></i>
-                  <span>Главные правила в реальной игре:</span>
+                  <span>Главные правила:</span>
                 </div>
                 <div className="space-y-2 text-xs text-slate-300">
                   <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
                     <span className="text-amber-400 shrink-0 font-bold">1.</span>
-                    <span className="leading-snug"><strong>Проверяй ЛКП:</strong> шпатлёвка и разнотон — твои железные козыри для сбития цены у капота.</span>
+                    <span className="leading-snug"><strong>Проверяй ЛКП</strong> — шпатлёвка и разнотон помогают сбить цену.</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
                     <span className="text-amber-400 shrink-0 font-bold">2.</span>
-                    <span className="leading-snug"><strong>Считай маржу:</strong> прибыль делается в момент покупки. Не бери то, что сложно продать.</span>
+                    <span className="leading-snug"><strong>Считай маржу</strong> — прибыль делается в момент покупки.</span>
                   </div>
                   <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
                     <span className="text-amber-400 shrink-0 font-bold">3.</span>
-                    <span className="leading-snug"><strong>Береги силы:</strong> следи за шкалой энергии и вовремя отправляйся спать в конце дня.</span>
+                    <span className="leading-snug"><strong>Береги силы</strong> — следи за энергией и спи вовремя.</span>
                   </div>
                 </div>
               </div>
-
-              <p className="text-[11px] text-slate-400 italic">
-                «Теперь ты готов к настоящему рынку. Покажи всем, как строится Автоимперия!»
-              </p>
 
               <button
                 type="button"
@@ -10489,32 +10488,34 @@
         const measured = cardHeight > 0 ? cardHeight : 220;
         const cardH = Math.min(Math.max(measured, 160), Math.round(winH * 0.52));
         const safeBottom = 12;
-        const minTop = 64;
+        const minTop = Math.min(64, Math.max(24, Math.round(winH * 0.08))); // в landscape сверху меньше места
 
         if (tutorialStep === 'STEP_6_FINALE' || conf?.dialogPos === 'center') {
           return { position: 'fixed', left: 12, right: 12, top: Math.max(80, Math.round((winH - cardH) / 2)), bottom: 'auto', zIndex: 970, maxHeight: 'calc(100dvh - 96px)', overflowY: 'auto' };
         }
 
         if (targetRect) {
+          const GAP = 12;
           const targetCenter = targetRect.top + targetRect.height / 2;
           const isTargetBottom = targetCenter > winH * 0.55;
-          const spaceBelow = winH - targetRect.bottom - 24;
-          const spaceAbove = targetRect.top - 24;
+          const aboveH = targetRect.top - GAP - minTop;               // свободная высота НАД целью
+          const belowH = winH - targetRect.bottom - GAP - safeBottom; // свободная высость ПОД целью
+          const styleTop = (top, h) => ({
+            position: 'fixed', left: 12, right: 12, top, bottom: 'auto', zIndex: 970,
+            maxHeight: `${Math.max(120, Math.round(h))}px`, overflowY: 'auto'
+          });
 
-          // Для нижних кнопок карточку всегда уводим наверх, чтобы не перекрыть панель торга.
+          // ВАЖНО: карточка НИКОГДА не должна перекрывать целевую кнопку (иначе тап попадает в карточку — софтлок).
+          // Поэтому maxHeight жёстко ограничиваем свободной щелью с выбранной стороны.
           if (isTargetBottom) {
-            return { position: 'fixed', left: 12, right: 12, top: minTop, bottom: 'auto', zIndex: 970, maxHeight: 'calc(100dvh - 96px)', overflowY: 'auto' };
+            if (aboveH >= 140) return styleTop(minTop, Math.min(cardH, aboveH));
+            if (belowH >= 140) return styleTop(targetRect.bottom + GAP, Math.min(cardH, belowH));
+            return styleTop(minTop, Math.max(120, targetRect.top - GAP - minTop));
           }
-
-          // Variant C: ставим карточку с той стороны цели, где реально хватает места.
-          if (spaceBelow >= cardH) {
-            return { position: 'fixed', left: 12, right: 12, top: Math.round(targetRect.bottom + 12), bottom: 'auto', zIndex: 970, maxHeight: 'calc(100dvh - 96px)', overflowY: 'auto' };
-          }
-          if (spaceAbove >= cardH) {
-            return { position: 'fixed', left: 12, right: 12, top: Math.max(minTop, Math.round(targetRect.top - cardH - 12)), bottom: 'auto', zIndex: 970, maxHeight: 'calc(100dvh - 96px)', overflowY: 'auto' };
-          }
-          // Если места нет ни сверху, ни снизу — прижимаем к верху и даём карточке прокрутку.
-          return { position: 'fixed', left: 12, right: 12, top: minTop, bottom: 'auto', zIndex: 970, maxHeight: 'calc(100dvh - 96px)', overflowY: 'auto' };
+          if (belowH >= Math.min(cardH, 180)) return styleTop(targetRect.bottom + GAP, Math.min(cardH, belowH));
+          if (aboveH >= 140) return styleTop(Math.max(minTop, targetRect.top - GAP - Math.min(cardH, aboveH)), Math.min(cardH, aboveH));
+          // Места нет ни там ни там — карточка над целью впритык, с прокруткой внутри себя
+          return styleTop(minTop, Math.max(120, targetRect.top - GAP - minTop));
         }
 
         if (conf?.dialogPos === 'top') {
@@ -24161,6 +24162,7 @@
         loadUrl: 'https://functions.yandexcloud.net/d4e94jevqkpkgl71bdib',
         yandexClientId: '67c6f44164af4c1d993834741a292a5b',
         telegramBotName: 'Baryga_autoBot',
+        telegramBotId: '9009405896',
         authStorageKey: 'baryga_cloud_auth',
       };
       const [cloudAuth, setCloudAuth] = useState(() => {
@@ -24168,6 +24170,23 @@
       });
       const [cloudBusy, setCloudBusy] = useState(false);
       const [telegramWidgetNonce, setTelegramWidgetNonce] = useState(0);
+
+      {/* Модалка выбора хранилища сейва: после регистрации, до старта обучения.
+          Для старых сейвов (hasCompletedIntro уже true) — не показываем. */}
+      const [storageAsked, setStorageAsked] = useState(() => {
+        try {
+          const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+          if (s && s.hasCompletedIntro) return true;
+          return localStorage.getItem('baryga_storage_asked') === '1';
+        } catch (_) { return false; }
+      });
+      const markStorageAsked = () => {
+        setStorageAsked(true);
+        try { localStorage.setItem('baryga_storage_asked', '1'); } catch (_) { }
+      };
+      useEffect(() => {
+        if (cloudAuth && !storageAsked) markStorageAsked();
+      }, [cloudAuth]);
 
       const persistCloudAuth = (auth) => {
         setCloudAuth(auth);
@@ -24190,13 +24209,29 @@
         showPush('Облако подключено', 'Вход через Telegram выполнен. Теперь можно сохранять прогресс в облако.');
       };
 
-      // Обработка редиректа Яндекс OAuth на сайте (в приложении перехватывает App.tsx → __onYandexAuth)
+      // Обработка редиректа Яндекс OAuth на сайте (в приложении — deep link baryga://oauth/yandex)
       if (!window.__barygaYaHashHandled && typeof window !== 'undefined' && window.location && (window.location.hash || '').indexOf('access_token=') !== -1) {
         window.__barygaYaHashHandled = true;
         const m = window.location.hash.match(/access_token=([^&]+)/);
-        if (m && window.__onYandexAuth) window.__onYandexAuth(decodeURIComponent(m[1]));
+        if (m && window.__onYandexAuth) {
+          window.__onYandexAuth(decodeURIComponent(m[1]));
+          // Вход открылся в popup-окне: закрываем его — основное окно подхватит auth через событие storage
+          try { if (window.opener) window.close(); } catch (_) { }
+        }
         try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) { window.location.hash = ''; }
       }
+
+      // Основное окно сайта: подхватывает авторизацию, записанную popup-окном OAuth (localStorage общий)
+      useEffect(() => {
+        const onStorage = () => {
+          try {
+            const a = JSON.parse(localStorage.getItem(CLOUD_SAVE.authStorageKey) || 'null');
+            if (a) setCloudAuth(a);
+          } catch (_) { }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+      }, []);
 
       const handleCloudLoginYandex = () => {
         if (!CLOUD_SAVE.yandexClientId || CLOUD_SAVE.yandexClientId.indexOf('TODO') === 0) {
@@ -24204,16 +24239,16 @@
           return;
         }
         sfx?.playTap?.();
-        const redirectUri = nativeSaveBridgeAvailable()
-          ? 'https://romchik1021.github.io/play/'
-          : window.location.origin + window.location.pathname;
-        const url = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(CLOUD_SAVE.yandexClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
         if (nativeSaveBridgeAvailable()) {
-          // В WebView навигация перехватывается нативным слоем (App.tsx) и токен возвращается через __onYandexAuth
-          window.location.assign(url);
-        } else {
-          window.open(url, '_blank', 'noopener');
+          // В приложении: OAuth во внешнем браузере, возврат через deep link baryga://oauth/yandex
+          const url = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(CLOUD_SAVE.yandexClientId)}&redirect_uri=${encodeURIComponent('baryga://oauth/yandex')}`;
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'OPEN_OAUTH', url }));
+          showPush('Авторизация', 'Войдите в Яндекс в открывшемся браузере — игра подождёт.');
+          return;
         }
+        const redirectUri = window.location.origin + window.location.pathname;
+        const url = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(CLOUD_SAVE.yandexClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
+        window.open(url, '_blank', 'noopener');
       };
 
       const handleCloudLoginTelegram = () => {
@@ -24222,6 +24257,14 @@
           return;
         }
         sfx?.playTap?.();
+        if (nativeSaveBridgeAvailable()) {
+          // В приложении: вход через oauth.telegram.org во внешнем браузере, return_to — deep link.
+          // WebView-блокирует popup'ы виджета, поэтому виджет используем только на сайте.
+          const tgUrl = `https://oauth.telegram.org/auth?bot_id=${encodeURIComponent(CLOUD_SAVE.telegramBotId)}&origin=${encodeURIComponent('https://romchik1021.github.io')}&embed=1&request_access=write&return_to=${encodeURIComponent('baryga://oauth/telegram')}`;
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'OPEN_OAUTH', url: tgUrl }));
+          showPush('Авторизация', 'Подтвердите вход в Telegram в открывшемся браузере — игра подождёт.');
+          return;
+        }
         setTelegramWidgetNonce(Date.now());
       };
 
@@ -25065,8 +25108,8 @@
             </div>
           )}
 
-          {/* ЖИВОЕ ВНУТРИИГРОВОЕ ОБУЧЕНИЕ С МИХАЛЫЧЕМ (LIVE GUIDED TOUR) */}
-          {player.hasCompletedIntro && tutorialStep && tutorialStep !== 'COMPLETED' && (
+          {/* ЖИВОЕ ВНУТРИИГРОВОЕ ОБУЧЕНИЕ С МИХАЛЫЧЕМ (LIVE GUIDED TOUR) — стартует после выбора хранилища сейва */}
+          {player.hasCompletedIntro && storageAsked && tutorialStep && tutorialStep !== 'COMPLETED' && (
             <LiveTutorialOverlay
               tutorialStep={tutorialStep}
               setTutorialStep={setTutorialStep}
@@ -25085,6 +25128,55 @@
                   sfx={sfx}
                   onComplete={handleCompleteRegistration}
                 />
+              </div>
+            </div>
+          )}
+
+          {/* 3.5 ВЫБОР ХРАНИЛИЩА СЕЙВА (после регистрации, до обучения; обязательный шаг — крестика нет, как у регистрации) */}
+          {player.hasCompletedIntro && !storageAsked && tutorialStep && tutorialStep !== 'COMPLETED' && (
+            <div className="fixed inset-0 z-[100] bg-slate-950/95 overlay-solid p-4 flex justify-center items-center overflow-y-auto">
+              <div className="w-full max-w-md my-auto bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4" data-ftue-context="storage-ask-modal">
+                <div className="text-center space-y-1.5">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 flex items-center justify-center text-2xl mx-auto">
+                    <i className="fa-solid fa-cloud"></i>
+                  </div>
+                  <h3 className="text-lg font-black text-white">Где хранить сохранение?</h3>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    «{player.name}», прогресс можно держать только на этом устройстве или синхронизировать с сайтом и другим телефоном через облако. Это необязательно — решить можно и позже в настройках.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => { sfx?.playTap?.(); markStorageAsked(); }}
+                    className="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white rounded-xl text-sm font-black transition active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <i className="fa-solid fa-mobile-screen"></i>
+                    Только на устройстве
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloudLoginYandex}
+                    className="w-full py-3 px-4 bg-red-950/70 hover:bg-red-900/80 border border-red-500/50 text-red-300 rounded-xl text-sm font-black transition active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <i className="fa-solid fa-y"></i>
+                    Вход через Яндекс
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloudLoginTelegram}
+                    className="w-full py-3 px-4 bg-sky-950/70 hover:bg-sky-900/80 border border-sky-500/50 text-sky-300 rounded-xl text-sm font-black transition active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <i className="fa-brands fa-telegram"></i>
+                    Вход через Telegram
+                  </button>
+                  {telegramWidgetNonce > 0 && (
+                    <div id="tg-login-widget-mount" className="pt-1 flex justify-center"></div>
+                  )}
+                </div>
+                <p className="text-[9px] text-slate-500 leading-snug text-center">
+                  В облако сохраняется только игровой прогресс. Хранение — Яндекс.Облако (РФ), без имени и телефона.
+                </p>
               </div>
             </div>
           )}
@@ -34589,8 +34681,8 @@
 
             {/* МОДАЛЬНОЕ ОКНО ПРОВЕДЕНИЯ ВЫЕЗДНОГО ОСМОТРА */}
             {activeFreelanceOrder && (
-              <div className="fixed inset-0 z-[105] bg-slate-950/95 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <div className="bg-slate-900 border border-teal-500/50 rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom duration-200 freelance-modal-content">
+              <div className="fixed inset-0 z-[105] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+                <div className="bg-slate-900 border border-teal-500/50 rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in duration-200 freelance-modal-content">
                   <div className="p-3.5 bg-slate-950 border-b border-slate-800 flex justify-between items-center shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center text-xs">
