@@ -3729,12 +3729,26 @@
     }
 
     function getRequiredXP(lvl) {
-      return Math.round(120 * Math.pow(lvl, 1.22));
+      return Math.round(100 * Math.pow(lvl, 1.15));
     }
 
     // Все денежные величины в игре округляются до 500 ₽: никаких «копеек» в ценах
     function roundPrice(value) {
       return Math.round((Number(value) || 0) / 500) * 500;
+    }
+
+    // Списание с уходом в долг: нельзя «потерять» расход из-за нулевого кэша.
+    function chargeCashOrDebt(player, amount) {
+      const cost = Math.max(0, Number(amount) || 0);
+      const cash = Number(player?.cash) || 0;
+      const after = cash - cost;
+      const shortfall = Math.max(0, -after);
+      return {
+        ...(player || {}),
+        cash: Math.max(0, after),
+        balance: Math.max(0, after),
+        debt: (Number(player?.debt) || 0) + shortfall
+      };
     }
 
     function formatCompactNumber(value) {
@@ -3888,7 +3902,9 @@
     }
 
     const APP_VERSION = '1.0.8';
-    const APP_VERSION_CODE = 124;
+    const APP_VERSION_CODE = 123;
+    // В релизной сборке dev-панель недоступна даже по PIN. Для отладки поставить true.
+    const DEV_PANEL_ENABLED = false;
 
     function getAdEnergyReward(usedToday = 0) {
       const rewards = BALANCE_CONFIG.ENERGY.AD_ENERGY_REWARDS || [];
@@ -3905,6 +3921,13 @@
     // Удалённый задаток за лот: базовые 5 000 ₽, специализация «Торгаш» снижает вдвое
     function getRemoteDepositAmount(player) {
       return Math.round(5000 * (1 - (Number(player?.depositDiscount) || 0)));
+    }
+
+    // Фактический взнос за контейнер с учётом скидки «Аукциониста» (3%/ранг, максимум 15%).
+    function getContainerAuctionFee(player, ticket) {
+      const rank = Math.max(0, Math.min(5, Number(player?.perks?.auctioneer) || 0));
+      const finalFee = roundPrice((Number(ticket) || 0) * (1 - rank * 0.03));
+      return Math.max(500, finalFee);
     }
 
     // ── Веб-реклама РСЯ (Rewarded) для сайта/PWA на iPhone ──
@@ -4015,6 +4038,7 @@
         MAKE_DEAL: { id: 'deal', baseEnergy: 8, floorEnergy: 4, label: 'Торг и оформление' },
         FREELANCE_ORDER: { id: 'freelance', baseEnergy: 14, floorEnergy: 8, label: 'Выездной подбор' },
         REPAIR_PART: { id: 'repair', baseEnergy: 12, floorEnergy: 7, label: 'Ремонт узла' },
+        PRO_CODING: { id: 'pro_coding', baseEnergy: 10, floorEnergy: 5, label: 'Кодирование ЭБУ' },
         DETAILING: { id: 'detailing', baseEnergy: 5, floorEnergy: 2, label: 'Мойка и полировка' },
         AUCTION_BOX: { id: 'auction', baseEnergy: 18, floorEnergy: 10, label: 'Вскрытие бокса' }
       },
@@ -4060,8 +4084,8 @@
         OBD_ERROR_PENALTY_MIN_PCT: 0.002, // Защитный пол: 0.2% от рынка
         OBD_ERROR_PENALTY_MAX_PCT: 0.02,  // Защитный потолок: 2.0% от рынка
         MIN_FACTOR: 0.70,             // итог не ниже 0.70
-        DETAILING_BONUS: 0.06,        // +6% детейлинг (флаг car.isDetailed)
-        PRO_CODING_BONUS: 0.08,       // +8% кодирование блоков ЭБУ (car.isCodedExtra)
+        DETAILING_BONUS: 0.03,        // +3% детейлинг (флаг car.isDetailed)
+        PRO_CODING_BONUS: 0.05,       // +5% к кодированию блоков ЭБУ (car.isCodedExtra), IT-бонус сверху до +15%
         ORIGINAL_HISTORY_BONUS: 0.04  // +4% белая история запчастей (car.isOriginalServiced)
       },
 
@@ -4101,22 +4125,13 @@
       calculateTravel: (type, distanceKm) => {
         switch (type) {
           case 'plane':
-            return {
-              energy: 10,
-              cost: Math.round(6000 + 4.5 * distanceKm)
-            };
+            return { energy: 10 };
           case 'train':
-            return {
-              energy: Math.min(28, 15 + Math.floor(distanceKm / 600) * 2),
-              cost: Math.round(1500 + 2.0 * distanceKm)
-            };
+            return { energy: Math.min(28, 15 + Math.floor(distanceKm / 600) * 2) };
           case 'hitchhike':
           case 'car':
           default:
-            return {
-              energy: Math.min(48, 25 + Math.floor(distanceKm / 500) * 3),
-              cost: Math.round(500 + 0.9 * distanceKm)
-            };
+            return { energy: Math.min(48, 25 + Math.floor(distanceKm / 500) * 3) };
         }
       },
 
@@ -4195,7 +4210,7 @@
         BASE_FEE: 7000,           // Базовая подача автовоза
         KM_RATE: 18,              // Рублей за 1 км пути
         VALUE_RATE: 0.0025,       // 0.25% от рыночной стоимости авто (базовый логистический сбор)
-        INSURANCE_RATE: 0.015,    // 1.5% от стоимости авто за полное КАСКО рейса
+        INSURANCE_RATE: 0.0015,   // 0.15% от стоимости авто за полное КАСКО рейса
         EXPRESS_MULTIPLIER: 1.5,  // Срочный тариф (+50% к цене, -1 день к доставке, мин. 1 день)
         SPEED_BRACKETS: [
           { maxKm: 600, days: 1 },       // Пригород / соседний регион (Подольск - Москва)
@@ -4330,7 +4345,7 @@
 
     const EQUIP_PRICES = {
       gaugeTier: { 1: 25000, 2: 70000 },
-      obdTier: { 1: 18000, 2: 85000, 3: 250000 },
+      obdTier: { 1: 18000, 2: 60000, 3: 300000 },
       garageTier: { 1: 110000, 2: 180000, 3: 400000 }
     };
 
@@ -4367,8 +4382,8 @@
       { id: 'stripped_car', title: 'Голый кузов', desc: 'Снять с одного автомобиля сразу все 3 типа ништяков на продажу', reward: 60000, xp: 100, icon: 'fa-scissors' },
       { id: 'white_history', title: 'Белая история', desc: 'Отремонтировать 3 автомобиля оригинальными запчастями с чеками', reward: 60000, xp: 300, icon: 'fa-file-circle-check' },
       { id: 'phoenix_car', title: 'Восставший из пепла', desc: 'Восстановить авто с чеком и продать с наваром от +35%', reward: 15000, xp: 250, icon: 'fa-fire' },
-      { id: 'accountant', title: 'Педантичный бухгалтер', desc: 'Воспользоваться выпиской истории операций в П-Банке', reward: 10000, xp: 30, icon: 'fa-calendar-days' },
-      { id: 'fed_network', title: 'Федеральная сеть', desc: 'Приобрести автомобили минимум в 4 разных городах РФ', reward: 120000, xp: 600, icon: 'fa-map-location-dot' },
+      { id: 'accountant', title: 'Педантичный бухгалтер', desc: 'Воспользоваться выпиской истории операций в П-Банке', reward: 1500, xp: 30, icon: 'fa-calendar-days' },
+      { id: 'fed_network', title: 'Федеральная сеть', desc: 'Купить автомобили минимум в 4 разных городах РФ (покупки, не филиалы)', reward: 120000, xp: 600, icon: 'fa-map-location-dot' },
       { id: 'guild_master', title: 'Подборщик высшей гильдии', desc: 'Выполнить 5 клиентских заказов на автоподбор под ключ', reward: 60000, xp: 300, icon: 'fa-award' },
       { id: 'all_cars_in_garage', title: 'Абсолютный коллекционер', desc: 'Собрать 105 разных моделей автомобилей за всё время игры', reward: 10000000, xp: 5000, icon: 'fa-cubes-stacked' },
       { id: 'baptism_by_fire', title: 'Боевое крещение', desc: 'Пройти стартовую цепочку квестов «Курс молодого перекупа»', reward: 5000, xp: 50, icon: 'fa-graduation-cap' },
@@ -4587,9 +4602,9 @@
       } else if (newLevel <= 30) {
         base = 1; // Уровни 11-30: по 1 очку за уровень (20 очков)
       } else {
-        base = (newLevel % 2 === 0) ? 1 : 0; // Уровни 31-50: по 1 очку только на четных уровнях (10 очков)
+        base = 1; // Уровни 31-50: по 1 очку за уровень (20 очков)
       }
-      // Вехи 25/35/45 дают дополнительное очко: к 50-му уровню можно закрыть ~6-7 перков в макс
+      // Вехи 25/35/45 дают дополнительное очко: к 50-му уровню доступно 76 SP
       const milestoneBonus = (newLevel === 25 || newLevel === 35 || newLevel === 45) ? 1 : 0;
       return base + milestoneBonus;
     }
@@ -4633,21 +4648,21 @@
     }
 
     const SKILLS_DB = [
-      { key: 'eye', title: 'Глаз-алмаз', desc: '+25% к шансу выявить скрытую шпаклёвку органолептически', maxLevel: 5 },
+      { key: 'eye', title: 'Глаз-алмаз', desc: '+3% за ранг к ширине зоны замера и +15% за ранг к шансу заметить дефект при промахе', maxLevel: 5 },
       { key: 'psychologist', title: 'Психолог', desc: '+1 ход терпения за каждые 2 ранга (до +3 ходов на 5-м ранге)', maxLevel: 5 },
       { key: 'mechanic', title: 'Механик', desc: '-5% за ранг на обслуживание и запчасти (до -25% на 5-м ранге)', maxLevel: 5 },
       { key: 'bargain', title: 'Красноречие', desc: '+5% за ранг к скидке за каждый аргумент в торге (до +25% на 5-м ранге)', maxLevel: 5 },
       { key: 'logistics', title: 'Логист', desc: 'Скидка на билеты между городами (-10% за ур., до -50%)', maxLevel: 5 },
       { key: 'media', title: 'Медиа-гуру', desc: '+25% к приросту подписчиков в блоге', maxLevel: 5 },
-      { key: 'it_diagnostic', title: 'IT-Диагност', desc: '+15% точности сканера ELM 327 и +15% навара с кодирования PROS', maxLevel: 5 },
+      { key: 'it_diagnostic', title: 'IT-Диагност', desc: '+15% точности сканера ELM 327 и +3% за ранг к бонусу кодирования PROS', maxLevel: 5 },
       { key: 'lawyer', title: 'Юрист / Безопасник', desc: 'Скидка -10% за ранг на платные базы (ГИБДД, РСА, Антифрод), до -50%', maxLevel: 5 },
       { key: 'dismantle', title: 'Король Разборок', desc: '+20% к выручке от продажи снятых ништяков', maxLevel: 5 },
       { key: 'garage_boss', title: 'Шеф Гаража', desc: '+15% за ранг к оплате сервисных заказов и -1 ⚡ за ранг на ремонт', maxLevel: 5 },
-      { key: 'auctioneer', title: 'Аукционист', desc: 'Скидка на победную ставку в гаражах (-5% за ранг, до -25%) и шанс +4% за ранг выбить редкий джекпот/капсулу', maxLevel: 5 },
+      { key: 'auctioneer', title: 'Аукционист', desc: 'Скидка -5% за ранг на победную ставку в гаражах и -3% за ранг на взнос в контейнерах (до -15%); в контейнерах — +2% за ранг к шансу джекпота', maxLevel: 5 },
     ];
 
     // Прогрессивная цена рангов навыка: ранги 1-3 по 1 SP, ранг 4 — 2 SP, ранг 5 — 3 SP.
-    // Полная прокачка всех навыков стоит 99 SP при доходе ~65 SP к 50 уровню — билд обязан выбирать.
+    // Полная прокачка всех навыков стоит 88 SP при доходе ~76 SP к 50 уровню — билд обязан выбирать.
     const SKILL_RANK_COSTS = [1, 1, 1, 2, 3];
 
     function getSkillRankCost(nextRank) {
@@ -4677,7 +4692,7 @@
         id: 'monopoly',
         title: 'Монополия дилерской сети',
         badge: '500 млн ₽',
-        description: 'Постройте сеть перекупа федерального масштаба.',
+        description: 'Откройте филиалы в 8 городах, накопите капитал и подписчиков.',
         icon: 'fa-building',
         accent: 'text-emerald-400',
         reward: 2500000,
@@ -4740,17 +4755,25 @@
       return (Number(player?.cash) || 0) + safeGarage.reduce((total, car) => total + (Number(car?.currentValue) || 0), 0);
     }
 
-    function getEndgameGoalProgress(goal, player, garage) {
+    function getEndgameGoalProgress(goal, player, garage, branches = null) {
       const safeGoal = goal || (typeof ENDGAME_GOALS_DB !== 'undefined' ? ENDGAME_GOALS_DB[0] : null);
       if (!safeGoal) return { values: [], percent: 0 };
       const safePlayer = player || {};
       const safeGarage = Array.isArray(garage) ? garage : [];
+      const safeBranches = branches && typeof branches === 'object' ? branches : {};
 
       if (safeGoal.id === 'monopoly') {
         const capital = getCareerCapital(safePlayer, safeGarage);
+        const branchCities = new Set(
+          Object.values(safeBranches)
+            .filter(Boolean)
+            .map(b => b.cityName || b.cityId || b.id)
+            .filter(Boolean)
+        );
+        const citiesCount = branchCities.size || (safePlayer.boughtCities || []).length;
         const values = [
           { label: 'Капитал', current: capital, target: safeGoal.targetCapital || 1, format: 'money' },
-          { label: 'Города', current: (safePlayer.boughtCities || []).length, target: safeGoal.targetCities || 1, format: 'number' },
+          { label: 'Города', current: citiesCount, target: safeGoal.targetCities || 1, format: 'number' },
           { label: 'Подписчики', current: safePlayer.subscribers || 0, target: safeGoal.targetSubs || 1, format: 'number' },
           { label: 'Уровень', current: safePlayer.level || 1, target: safeGoal.targetLevel || 1, format: 'number' }
         ];
@@ -5398,111 +5421,111 @@
     };
 
     const CAR_TEMPLATES = [
-      { make: 'RUNE', model: 'Cheburek 2101', category: 'budget', drive: 'RWD', years: [1982, 1985, 1988], basePrice: 38000, maxPrice: 75000, speed: 142, color: '#eab308', body: 'Седан', svg: 'classic', minLvl: 1 },
-      { make: 'Weeny', model: 'Maxiz 2005', category: 'budget', drive: 'FWD', years: [2004, 2005, 2007], basePrice: 52000, maxPrice: 95000, speed: 145, color: '#38bdf8', body: 'Хэтчбек', svg: 'hatch', minLvl: 1 },
-      { make: 'Vzlet', model: 'Classic 07', category: 'budget', drive: 'RWD', years: [2004, 2006, 2008], basePrice: 58000, maxPrice: 110000, speed: 152, color: '#dc2626', body: 'Седан', svg: 'classic', minLvl: 1 },
-      { make: 'Shitzu', model: 'Carry', category: 'budget', drive: 'RWD', years: [2002, 2005, 2008], basePrice: 65000, maxPrice: 120000, speed: 128, color: '#f8fafc', body: 'Минивэн', svg: 'hatch', minLvl: 2 },
-      { make: 'Weeny', model: 'Nexis 1.5', category: 'budget', drive: 'FWD', years: [2006, 2008, 2011], basePrice: 72000, maxPrice: 130000, speed: 172, color: '#334155', body: 'Седан', svg: 'sedan', minLvl: 2 },
-      { make: 'BF', model: 'Wolf MK1', category: 'budget', drive: 'FWD', years: [1983, 1986, 1989], basePrice: 80000, maxPrice: 140000, speed: 175, color: '#e11d48', body: 'Хэтчбек', svg: 'classic', minLvl: 2 },
-      { make: 'Vzlet', model: '14-Line', category: 'budget', drive: 'FWD', years: [2007, 2009, 2011], basePrice: 85000, maxPrice: 148000, speed: 165, color: '#475569', body: 'Хэтчбек', svg: 'hatch', minLvl: 3 },
-      { make: 'Declasse', model: 'Lanis 1.5', category: 'budget', drive: 'FWD', years: [2006, 2008, 2010], basePrice: 92000, maxPrice: 155000, speed: 174, color: '#0284c7', body: 'Седан', svg: 'sedan', minLvl: 3 },
-      { make: 'BF', model: 'Beatles 1965', category: 'budget', drive: 'RWD', years: [1965, 1968, 1972], basePrice: 110000, maxPrice: 195000, speed: 125, color: '#0ea5e9', body: 'Хэтчбек', svg: 'classic', minLvl: 3 },
-      { make: 'Mammoth', model: 'Vantura G-1500', category: 'budget', drive: 'RWD', years: [1983, 1985, 1989], basePrice: 135000, maxPrice: 220000, speed: 162, color: '#1e293b', body: 'Фургон', svg: 'suv', minLvl: 4 },
-      { make: 'RUNE', model: 'Prior 16V', category: 'budget', drive: 'FWD', years: [2009, 2011, 2013], basePrice: 155000, maxPrice: 245000, speed: 185, color: '#1e293b', body: 'Седан', svg: 'sedan', minLvl: 4 },
-      { make: 'BF', model: 'Logun I Restyle', category: 'budget', drive: 'FWD', years: [2010, 2012, 2014], basePrice: 165000, maxPrice: 260000, speed: 175, color: '#64748b', body: 'Седан', svg: 'sedan', minLvl: 4 },
-      { make: 'Bollokan', model: 'Speed', category: 'budget', drive: 'FWD', years: [2009, 2011, 2013], basePrice: 172000, maxPrice: 265000, speed: 195, color: '#475569', body: 'Хэтчбек', svg: 'hatch', minLvl: 5 },
-      { make: 'Karin', model: 'AE86 Brueno', category: 'budget', drive: 'RWD', years: [1985, 1986, 1987], basePrice: 176000, maxPrice: 275000, speed: 188, color: '#ffffff', body: 'Купе', svg: 'sport', minLvl: 5 },
-      { make: 'Declasse', model: 'Grant 1.6', category: 'budget', drive: 'FWD', years: [2014, 2016, 2018], basePrice: 178000, maxPrice: 278000, speed: 182, color: '#94a3b8', body: 'Седан', svg: 'sedan', minLvl: 5 },
-      { make: 'Vapid', model: 'Siesta 2020', category: 'budget', drive: 'FWD', years: [2018, 2020, 2021], basePrice: 180000, maxPrice: 280000, speed: 198, color: '#f59e0b', body: 'Хэтчбек', svg: 'hatch', minLvl: 5 },
-      { make: 'Vapid', model: 'Focis II Restyle', category: 'comfort', drive: 'FWD', years: [2008, 2010, 2011], basePrice: 300000, maxPrice: 480000, speed: 202, color: '#2563eb', body: 'Хэтчбек', svg: 'hatch', minLvl: 5 },
-      { make: 'Annis', model: 'Tri BK Restyle', category: 'comfort', drive: 'FWD', years: [2006, 2008, 2009], basePrice: 320000, maxPrice: 510000, speed: 204, color: '#dc2626', body: 'Хэтчбек', svg: 'hatch', minLvl: 6 },
-      { make: 'Vapid', model: 'Bull', category: 'comfort', drive: 'FWD', years: [2012, 2014, 2016], basePrice: 360000, maxPrice: 560000, speed: 248, color: '#334155', body: 'Седан', svg: 'sedan', minLvl: 7 },
-      { make: 'Annis', model: 'Myata', category: 'comfort', drive: 'RWD', years: [1990, 1992, 1995], basePrice: 390000, maxPrice: 610000, speed: 198, color: '#dc2626', body: 'Родстер', svg: 'sport', minLvl: 7 },
-      { make: 'Dinka', model: 'BSX', category: 'comfort', drive: 'FWD', years: [2002, 2004, 2006], basePrice: 420000, maxPrice: 650000, speed: 232, color: '#1e293b', body: 'Купе', svg: 'sport', minLvl: 8 },
-      { make: 'Bollokan', model: 'Rito III 1.6', category: 'comfort', drive: 'FWD', years: [2013, 2015, 2016], basePrice: 450000, maxPrice: 690000, speed: 192, color: '#b91c1c', body: 'Седан', svg: 'sedan', minLvl: 8 },
-      { make: 'Maibatsu', model: 'Ellipse GSX 1999', category: 'comfort', drive: 'AWD', years: [1997, 1999, 2000], basePrice: 480000, maxPrice: 740000, speed: 240, color: '#16a34a', body: 'Купе', svg: 'sport', minLvl: 9 },
-      { make: 'Bollokan', model: 'Solar 1.6', category: 'comfort', drive: 'FWD', years: [2013, 2015, 2017], basePrice: 510000, maxPrice: 780000, speed: 192, color: '#475569', body: 'Седан', svg: 'sedan', minLvl: 9 },
-      { make: 'Karin', model: 'Altura 2001', category: 'comfort', drive: 'RWD', years: [2001, 2003, 2005], basePrice: 540000, maxPrice: 820000, speed: 200, color: '#475569', body: 'Седан', svg: 'sedan', minLvl: 10 },
-      { make: 'BF', model: 'Pulo Sedan', category: 'comfort', drive: 'FWD', years: [2015, 2017, 2019], basePrice: 570000, maxPrice: 870000, speed: 195, color: '#64748b', body: 'Седан', svg: 'sedan', minLvl: 11 },
-      { make: 'Dinka', model: 'Entegra Type R', category: 'comfort', drive: 'FWD', years: [2008, 2010, 2012], basePrice: 620000, maxPrice: 940000, speed: 235, color: '#ffffff', body: 'Хэтчбек', svg: 'sport', minLvl: 12 },
-      { make: 'Dinka', model: 'Civil 2019', category: 'comfort', drive: 'FWD', years: [2018, 2019, 2021], basePrice: 680000, maxPrice: 1020000, speed: 210, color: '#0ea5e9', body: 'Седан', svg: 'sedan', minLvl: 13 },
-      { make: 'BF', model: 'Olivia A7 2017', category: 'comfort', drive: 'FWD', years: [2016, 2017, 2019], basePrice: 740000, maxPrice: 1120000, speed: 215, color: '#1e293b', body: 'Лифтбек', svg: 'sedan', minLvl: 13 },
-      { make: 'Bollokan', model: 'Elancier M-Line', category: 'comfort', drive: 'FWD', years: [2019, 2021, 2022], basePrice: 810000, maxPrice: 1220000, speed: 208, color: '#334155', body: 'Седан', svg: 'sedan', minLvl: 14 },
-      { make: 'BF', model: 'Wolf R 8 2020', category: 'comfort', drive: 'AWD', years: [2019, 2020, 2022], basePrice: 880000, maxPrice: 1320000, speed: 250, color: '#2563eb', body: 'Хэтчбек', svg: 'sport', minLvl: 15 },
-      { make: 'Karin', model: 'Waris GR 2021', category: 'comfort', drive: 'AWD', years: [2020, 2021, 2023], basePrice: 950000, maxPrice: 1400000, speed: 245, color: '#dc2626', body: 'Хэтчбек', svg: 'sport', minLvl: 15 },
-      { make: 'Obey', model: '80 B4 1996', category: 'business', drive: 'FWD', years: [1994, 1996, 1997], basePrice: 1300000, maxPrice: 1850000, speed: 215, color: '#334155', body: 'Седан', svg: 'sedan', minLvl: 15 },
-      { make: 'Ubermacht', model: 'W5 E28', category: 'business', drive: 'RWD', years: [1984, 1986, 1987], basePrice: 1350000, maxPrice: 1950000, speed: 220, color: '#1e293b', body: 'Седан', svg: 'classic', minLvl: 16 },
-      { make: 'Ubermacht', model: '5-line E34', category: 'business', drive: 'RWD', years: [1991, 1993, 1995], basePrice: 1420000, maxPrice: 2050000, speed: 235, color: '#0f172a', body: 'Седан', svg: 'classic', minLvl: 17 },
-      { make: 'Ubermacht', model: 'W5 E39', category: 'business', drive: 'RWD', years: [1998, 2000, 2002], basePrice: 1500000, maxPrice: 2180000, speed: 242, color: '#1e293b', body: 'Седан', svg: 'sedan', minLvl: 18 },
-      { make: 'Ubermacht', model: '7-line E38', category: 'business', drive: 'RWD', years: [1996, 1998, 2001], basePrice: 1600000, maxPrice: 2320000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan', minLvl: 19 },
-      { make: 'Ubermacht', model: '3-line E90', category: 'business', drive: 'RWD', years: [2007, 2009, 2011], basePrice: 1700000, maxPrice: 2450000, speed: 245, color: '#475569', body: 'Седан', svg: 'sedan', minLvl: 20 },
-      { make: 'Karin', model: 'Camria V40', category: 'business', drive: 'FWD', years: [2008, 2010, 2011], basePrice: 1800000, maxPrice: 2600000, speed: 215, color: '#1e293b', body: 'Седан', svg: 'sedan', minLvl: 21 },
-      { make: 'Benefactor', model: 'S-series W140', category: 'business', drive: 'RWD', years: [1993, 1995, 1998], basePrice: 1950000, maxPrice: 2800000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan', minLvl: 22 },
-      { make: 'Benefactor', model: 'E-series 55 W210', category: 'business', drive: 'RWD', years: [1998, 2000, 2002], basePrice: 2100000, maxPrice: 3000000, speed: 255, color: '#1e293b', body: 'Седан', svg: 'sedan', minLvl: 23 },
-      { make: 'Karin', model: 'Camria V55', category: 'business', drive: 'FWD', years: [2015, 2016, 2017], basePrice: 2250000, maxPrice: 3200000, speed: 220, color: '#f8fafc', body: 'Седан', svg: 'sedan', minLvl: 24 },
-      { make: 'Benefactor', model: 'E-series W212', category: 'business', drive: 'RWD', years: [2011, 2013, 2015], basePrice: 2400000, maxPrice: 3450000, speed: 248, color: '#334155', body: 'Седан', svg: 'sedan', minLvl: 25 },
-      { make: 'Emperor', model: 'GC', category: 'business', drive: 'RWD', years: [2013, 2015, 2017], basePrice: 2550000, maxPrice: 3650000, speed: 238, color: '#475569', body: 'Седан', svg: 'sedan', minLvl: 26 },
-      { make: 'Benefactor', model: '500E M124 1990', category: 'business', drive: 'RWD', years: [1990, 1992, 1994], basePrice: 2700000, maxPrice: 3850000, speed: 260, color: '#1e293b', body: 'Седан', svg: 'classic', minLvl: 27 },
-      { make: 'Benefactor', model: 'S-series W221', category: 'business', drive: 'AWD', years: [2008, 2010, 2012], basePrice: 2850000, maxPrice: 4050000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan', minLvl: 28 },
-      { make: 'Ubermacht', model: 'W5 H10 2016', category: 'business', drive: 'RWD', years: [2014, 2016, 2017], basePrice: 2950000, maxPrice: 4200000, speed: 250, color: '#1e40af', body: 'Седан', svg: 'sedan', minLvl: 29 },
-      { make: 'Karin', model: 'Camria V70 2.5', category: 'business', drive: 'FWD', years: [2019, 2021, 2023], basePrice: 3050000, maxPrice: 4300000, speed: 225, color: '#f8fafc', body: 'Седан', svg: 'sedan', minLvl: 29 },
-      { make: 'Ubermacht', model: '330I J20 2021', category: 'business', drive: 'RWD', years: [2020, 2021, 2023], basePrice: 3150000, maxPrice: 4450000, speed: 250, color: '#3b82f6', body: 'Седан', svg: 'sedan', minLvl: 30 },
-      { make: 'Obey', model: 'V6 Awand 2026', category: 'business', drive: 'AWD', years: [2024, 2025, 2026], basePrice: 3200000, maxPrice: 4500000, speed: 250, color: '#0284c7', body: 'Универсал', svg: 'sedan', minLvl: 30 },
-      { make: 'RUNE', model: 'Taiga Legend', category: 'premium', drive: 'AWD', years: [2018, 2020, 2022], basePrice: 5000000, maxPrice: 7200000, speed: 170, color: '#15803d', body: 'Внедорожник', svg: 'suv', minLvl: 30 },
-      { make: 'BF', model: 'Bigfoot 2014', category: 'premium', drive: 'AWD', years: [2012, 2014, 2016], basePrice: 5400000, maxPrice: 7800000, speed: 185, color: '#b45309', body: 'Внедорожник', svg: 'suv', minLvl: 31 },
-      { make: 'Pfister', model: 'Rayenne 955 Turbo', category: 'premium', drive: 'AWD', years: [2006, 2008, 2010], basePrice: 5800000, maxPrice: 8400000, speed: 275, color: '#0f172a', body: 'Кроссовер', svg: 'suv', minLvl: 32 },
-      { make: 'Ubermacht', model: 'Y5 E53', category: 'premium', drive: 'AWD', years: [2003, 2005, 2006], basePrice: 6200000, maxPrice: 9000000, speed: 240, color: '#1e293b', body: 'Кроссовер', svg: 'suv', minLvl: 33 },
-      { make: 'BF', model: 'Twareg', category: 'premium', drive: 'AWD', years: [2011, 2013, 2015], basePrice: 6800000, maxPrice: 9800000, speed: 230, color: '#334155', body: 'Внедорожник', svg: 'suv', minLvl: 34 },
-      { make: 'Benefactor', model: 'Ml63 2010', category: 'premium', drive: 'AWD', years: [2008, 2010, 2011], basePrice: 7400000, maxPrice: 10600000, speed: 250, color: '#090d16', body: 'Кроссовер', svg: 'suv', minLvl: 35 },
-      { make: 'Karin', model: 'RV-Four IV', category: 'premium', drive: 'AWD', years: [2016, 2018, 2020], basePrice: 8000000, maxPrice: 11500000, speed: 205, color: '#f8fafc', body: 'Кроссовер', svg: 'suv', minLvl: 36 },
-      { make: 'Ubermacht', model: 'Y5 E70 3.0d', category: 'premium', drive: 'AWD', years: [2010, 2012, 2013], basePrice: 8600000, maxPrice: 12400000, speed: 242, color: '#1e293b', body: 'Кроссовер', svg: 'suv', minLvl: 37 },
-      { make: 'Karin', model: 'Grand Cruiser 100', category: 'premium', drive: 'AWD', years: [2003, 2005, 2007], basePrice: 9200000, maxPrice: 13200000, speed: 200, color: '#475569', body: 'Внедорожник', svg: 'suv', minLvl: 38 },
-      { make: 'Vapid', model: 'Bronzo Predator', category: 'premium', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 9900000, maxPrice: 14200000, speed: 195, color: '#eab308', body: 'Внедорожник', svg: 'suv', minLvl: 39 },
-      { make: 'Karin', model: 'Grand Cruiser 200', category: 'premium', drive: 'AWD', years: [2015, 2017, 2020], basePrice: 10800000, maxPrice: 15500000, speed: 215, color: '#090d16', body: 'Внедорожник', svg: 'suv', minLvl: 40 },
-      { make: 'Albany', model: 'Excalibur', category: 'premium', drive: 'AWD', years: [2018, 2020, 2022], basePrice: 11600000, maxPrice: 16700000, speed: 220, color: '#000000', body: 'Внедорожник', svg: 'suv', minLvl: 41 },
-      { make: 'Pfister', model: 'Mascan 2024', category: 'premium', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 12400000, maxPrice: 17800000, speed: 260, color: '#0284c7', body: 'Кроссовер', svg: 'suv', minLvl: 42 },
-      { make: 'Karin', model: 'Thunder 2021', category: 'premium', drive: 'AWD', years: [2020, 2021, 2023], basePrice: 13200000, maxPrice: 19000000, speed: 200, color: '#b91c1c', body: 'Пикап', svg: 'suv', minLvl: 43 },
-      { make: 'Bravado', model: 'RUM TPX', category: 'premium', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 14000000, maxPrice: 20000000, speed: 210, color: '#1e293b', body: 'Пикап', svg: 'suv', minLvl: 44 },
-      { make: 'Karin', model: 'Grand Cruiser 300', category: 'premium', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 14800000, maxPrice: 21000000, speed: 225, color: '#ffffff', body: 'Внедорожник', svg: 'suv', minLvl: 44 },
-      { make: 'Benefactor', model: 'G-series 63 W463', category: 'premium', drive: 'AWD', years: [2019, 2021, 2023], basePrice: 15500000, maxPrice: 21800000, speed: 250, color: '#090d16', body: 'Внедорожник', svg: 'suv', minLvl: 45 },
-      { make: 'Ubermacht', model: 'Y7W G07', category: 'premium', drive: 'AWD', years: [2021, 2023, 2024], basePrice: 16000000, maxPrice: 22000000, speed: 250, color: '#0f172a', body: 'Внедорожник', svg: 'suv', minLvl: 45 },
-      { make: 'Annis', model: '350x', category: 'sport', drive: 'RWD', years: [2003, 2005, 2007], basePrice: 1350000, maxPrice: 1950000, speed: 255, color: '#ea580c', body: 'Купе', svg: 'sport', minLvl: 16 },
-      { make: 'Annis', model: 'Slivia S13', category: 'sport', drive: 'RWD', years: [1989, 1991, 1993], basePrice: 1420000, maxPrice: 2050000, speed: 228, color: '#16a34a', body: 'Купе', svg: 'sport', minLvl: 17 },
-      { make: 'Karin', model: 'Marco 2 JZX100', category: 'sport', drive: 'RWD', years: [1997, 1999, 2000], basePrice: 1520000, maxPrice: 2200000, speed: 245, color: '#ffffff', body: 'Седан', svg: 'sedan', minLvl: 18 },
-      { make: 'Ubermacht', model: 'W3 E46', category: 'sport', drive: 'RWD', years: [2001, 2003, 2005], basePrice: 1620000, maxPrice: 2350000, speed: 260, color: '#eab308', body: 'Купе', svg: 'sport', minLvl: 19 },
-      { make: 'Karin', model: 'Imperia MRX STI 1', category: 'sport', drive: 'AWD', years: [1998, 2000, 2002], basePrice: 1720000, maxPrice: 2500000, speed: 250, color: '#1d4ed8', body: 'Седан', svg: 'sport', minLvl: 20 },
-      { make: 'Annis', model: '300XZ 1994', category: 'sport', drive: 'RWD', years: [1992, 1994, 1996], basePrice: 1820000, maxPrice: 2650000, speed: 250, color: '#dc2626', body: 'Купе', svg: 'sport', minLvl: 21 },
-      { make: 'Karin', model: 'ZBR St 2020', category: 'sport', drive: 'RWD', years: [2019, 2020, 2022], basePrice: 1920000, maxPrice: 2780000, speed: 235, color: '#0ea5e9', body: 'Купе', svg: 'sport', minLvl: 22 },
-      { make: 'Maibatsu', model: 'Lance Revolution 10', category: 'sport', drive: 'AWD', years: [2010, 2012, 2014], basePrice: 2050000, maxPrice: 2950000, speed: 255, color: '#ffffff', body: 'Седан', svg: 'sport', minLvl: 23 },
-      { make: 'Vapid', model: 'Stud Boss 1970', category: 'sport', drive: 'RWD', years: [1969, 1970, 1972], basePrice: 2180000, maxPrice: 3150000, speed: 230, color: '#f59e0b', body: 'Купе', svg: 'classic', minLvl: 24 },
-      { make: 'Maibatsu', model: 'Lance Revolution 6', category: 'sport', drive: 'AWD', years: [1999, 2000, 2001], basePrice: 2320000, maxPrice: 3350000, speed: 250, color: '#dc2626', body: 'Седан', svg: 'sport', minLvl: 25 },
-      { make: 'Ubermacht', model: 'W3 E30 1990', category: 'sport', drive: 'RWD', years: [1988, 1990, 1991], basePrice: 2450000, maxPrice: 3550000, speed: 240, color: '#dc2626', body: 'Купе', svg: 'classic', minLvl: 26 },
-      { make: 'Annis', model: 'Slivia S15', category: 'sport', drive: 'RWD', years: [1999, 2001, 2002], basePrice: 2580000, maxPrice: 3750000, speed: 250, color: '#3b82f6', body: 'Купе', svg: 'sport', minLvl: 27 },
-      { make: 'Declasse', model: 'Gamaro', category: 'sport', drive: 'RWD', years: [2016, 2018, 2020], basePrice: 2680000, maxPrice: 3880000, speed: 265, color: '#eab308', body: 'Купе', svg: 'sport', minLvl: 27 },
-      { make: 'Annis', model: 'PX7', category: 'sport', drive: 'RWD', years: [1993, 1996, 1998], basePrice: 2780000, maxPrice: 4000000, speed: 260, color: '#eab308', body: 'Купе', svg: 'sport', minLvl: 28 },
-      { make: 'Annis', model: 'GS-R M32', category: 'sport', drive: 'AWD', years: [1991, 1993, 1994], basePrice: 2880000, maxPrice: 4150000, speed: 260, color: '#475569', body: 'Купе', svg: 'sport', minLvl: 28 },
-      { make: 'Vapid', model: 'Stud Zelby GS500', category: 'sport', drive: 'RWD', years: [2018, 2020, 2022], basePrice: 2980000, maxPrice: 4280000, speed: 285, color: '#1e3a8a', body: 'Купе', svg: 'sport', minLvl: 29 },
-      { make: 'Karin', model: 'Superia A80', category: 'sport', drive: 'RWD', years: [1994, 1997, 1998], basePrice: 3080000, maxPrice: 4380000, speed: 270, color: '#dc2626', body: 'Купе', svg: 'sport', minLvl: 29 },
-      { make: 'Ubermacht', model: 'W4 F82', category: 'sport', drive: 'RWD', years: [2015, 2017, 2019], basePrice: 3150000, maxPrice: 4450000, speed: 280, color: '#06b6d4', body: 'Купе', svg: 'sport', minLvl: 30 },
-      { make: 'Annis', model: 'GS-R M34', category: 'sport', drive: 'AWD', years: [1999, 2001, 2002], basePrice: 3200000, maxPrice: 4500000, speed: 275, color: '#1e40af', body: 'Купе', svg: 'sport', minLvl: 30 },
-      { make: 'Coil', model: 'CU7 Max 2024', category: 'luxury', drive: 'AWD', years: [2023, 2024, 2025], basePrice: 40000000, maxPrice: 56000000, speed: 300, color: '#38bdf8', body: 'Седан', svg: 'sport', minLvl: 45 },
-      { make: 'Benefactor', model: 'M-Bach S560', category: 'luxury', drive: 'RWD', years: [2018, 2020, 2021], basePrice: 42000000, maxPrice: 58000000, speed: 260, color: '#090d16', body: 'Седан', svg: 'sedan', minLvl: 46 },
-      { make: 'Enus', model: 'Mainland GT W12', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2023], basePrice: 44000000, maxPrice: 60000000, speed: 330, color: '#047857', body: 'Купе', svg: 'sport', minLvl: 46 },
-      { make: 'Pfister', model: 'Teycan', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 46000000, maxPrice: 62000000, speed: 280, color: '#0ea5e9', body: 'Седан', svg: 'sport', minLvl: 47 },
-      { make: 'Pfister', model: '811 Turbo S 2021', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2023], basePrice: 48000000, maxPrice: 64000000, speed: 335, color: '#94a3b8', body: 'Купе', svg: 'sport', minLvl: 47 },
-      { make: 'Pegassi', model: 'Hurricane', category: 'luxury', drive: 'AWD', years: [2017, 2019, 2021], basePrice: 50000000, maxPrice: 66000000, speed: 325, color: '#f59e0b', body: 'Купе', svg: 'sport', minLvl: 48 },
-      { make: 'Enus', model: 'Shade Extended', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 52000000, maxPrice: 68000000, speed: 260, color: '#1e293b', body: 'Седан', svg: 'sedan', minLvl: 48 },
-      { make: 'Grotti', model: '854 Italy', category: 'luxury', drive: 'RWD', years: [2016, 2018, 2020], basePrice: 54000000, maxPrice: 70000000, speed: 340, color: '#dc2626', body: 'Купе', svg: 'sport', minLvl: 49 },
-      { make: 'Enus', model: 'Phantasm 2018', category: 'luxury', drive: 'RWD', years: [2018, 2020, 2022], basePrice: 56000000, maxPrice: 71000000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan', minLvl: 49 },
-      { make: 'Pegassi', model: 'Ursus 4.0 TT', category: 'luxury', drive: 'AWD', years: [2020, 2022, 2023], basePrice: 58000000, maxPrice: 72000000, speed: 305, color: '#eab308', body: 'Кроссовер', svg: 'suv', minLvl: 49 },
-      { make: 'Pfister', model: '811 GT3RS 2023', category: 'luxury', drive: 'RWD', years: [2022, 2023, 2024], basePrice: 60000000, maxPrice: 72500000, speed: 310, color: '#ffffff', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Pegassi', model: 'Avendore SJW', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2022], basePrice: 62000000, maxPrice: 73000000, speed: 350, color: '#ea580c', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Grotti', model: 'P40', category: 'luxury', drive: 'RWD', years: [1989, 1990, 1992], basePrice: 64000000, maxPrice: 73500000, speed: 324, color: '#dc2626', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Truffade', model: 'Shiron', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2022], basePrice: 66000000, maxPrice: 74000000, speed: 420, color: '#1e3a8a', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Benefactor', model: 'ASG P-One', category: 'luxury', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 68000000, maxPrice: 74500000, speed: 355, color: '#cbd5e1', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Grotti', model: 'SP90 Strata', category: 'luxury', drive: 'AWD', years: [2021, 2023, 2024], basePrice: 70000000, maxPrice: 75000000, speed: 345, color: '#b91c1c', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Progen', model: 'SpeedT', category: 'luxury', drive: 'RWD', years: [2020, 2021, 2022], basePrice: 72000000, maxPrice: 75000000, speed: 403, color: '#0284c7', body: 'Купе', svg: 'sport', minLvl: 50 },
-      { make: 'Pegassi', model: 'Rewuelto', category: 'luxury', drive: 'AWD', years: [2023, 2024, 2025], basePrice: 75000000, maxPrice: 75000000, speed: 350, color: '#f97316', body: 'Купе', svg: 'sport', minLvl: 50 }
+      { make: 'RUNE', model: 'Cheburek 2101', category: 'budget', drive: 'RWD', years: [1982, 1985, 1988], basePrice: 38000, maxPrice: 75000, speed: 142, color: '#eab308', body: 'Седан', svg: 'classic' },
+      { make: 'Weeny', model: 'Maxiz 2005', category: 'budget', drive: 'FWD', years: [2004, 2005, 2007], basePrice: 52000, maxPrice: 95000, speed: 145, color: '#38bdf8', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Vzlet', model: 'Classic 07', category: 'budget', drive: 'RWD', years: [2004, 2006, 2008], basePrice: 58000, maxPrice: 110000, speed: 152, color: '#dc2626', body: 'Седан', svg: 'classic' },
+      { make: 'Shitzu', model: 'Carry', category: 'budget', drive: 'RWD', years: [2002, 2005, 2008], basePrice: 65000, maxPrice: 120000, speed: 128, color: '#f8fafc', body: 'Минивэн', svg: 'hatch' },
+      { make: 'Weeny', model: 'Nexis 1.5', category: 'budget', drive: 'FWD', years: [2006, 2008, 2011], basePrice: 72000, maxPrice: 130000, speed: 172, color: '#334155', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Wolf MK1', category: 'budget', drive: 'FWD', years: [1983, 1986, 1989], basePrice: 80000, maxPrice: 140000, speed: 175, color: '#e11d48', body: 'Хэтчбек', svg: 'classic' },
+      { make: 'Vzlet', model: '14-Line', category: 'budget', drive: 'FWD', years: [2007, 2009, 2011], basePrice: 85000, maxPrice: 148000, speed: 165, color: '#475569', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Declasse', model: 'Lanis 1.5', category: 'budget', drive: 'FWD', years: [2006, 2008, 2010], basePrice: 92000, maxPrice: 155000, speed: 174, color: '#0284c7', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Beatles 1965', category: 'budget', drive: 'RWD', years: [1965, 1968, 1972], basePrice: 110000, maxPrice: 195000, speed: 125, color: '#0ea5e9', body: 'Хэтчбек', svg: 'classic' },
+      { make: 'Mammoth', model: 'Vantura G-1500', category: 'budget', drive: 'RWD', years: [1983, 1985, 1989], basePrice: 135000, maxPrice: 220000, speed: 162, color: '#1e293b', body: 'Фургон', svg: 'suv' },
+      { make: 'RUNE', model: 'Prior 16V', category: 'budget', drive: 'FWD', years: [2009, 2011, 2013], basePrice: 155000, maxPrice: 245000, speed: 185, color: '#1e293b', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Logun I Restyle', category: 'budget', drive: 'FWD', years: [2010, 2012, 2014], basePrice: 165000, maxPrice: 260000, speed: 175, color: '#64748b', body: 'Седан', svg: 'sedan' },
+      { make: 'Bollokan', model: 'Speed', category: 'budget', drive: 'FWD', years: [2009, 2011, 2013], basePrice: 172000, maxPrice: 265000, speed: 195, color: '#475569', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Karin', model: 'AE86 Brueno', category: 'budget', drive: 'RWD', years: [1985, 1986, 1987], basePrice: 176000, maxPrice: 275000, speed: 188, color: '#ffffff', body: 'Купе', svg: 'sport' },
+      { make: 'Declasse', model: 'Grant 1.6', category: 'budget', drive: 'FWD', years: [2014, 2016, 2018], basePrice: 178000, maxPrice: 278000, speed: 182, color: '#94a3b8', body: 'Седан', svg: 'sedan' },
+      { make: 'Vapid', model: 'Siesta 2020', category: 'budget', drive: 'FWD', years: [2018, 2020, 2021], basePrice: 180000, maxPrice: 280000, speed: 198, color: '#f59e0b', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Vapid', model: 'Focis II Restyle', category: 'comfort', drive: 'FWD', years: [2008, 2010, 2011], basePrice: 300000, maxPrice: 480000, speed: 202, color: '#2563eb', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Annis', model: 'Tri BK Restyle', category: 'comfort', drive: 'FWD', years: [2006, 2008, 2009], basePrice: 320000, maxPrice: 510000, speed: 204, color: '#dc2626', body: 'Хэтчбек', svg: 'hatch' },
+      { make: 'Vapid', model: 'Bull', category: 'comfort', drive: 'FWD', years: [2012, 2014, 2016], basePrice: 360000, maxPrice: 560000, speed: 248, color: '#334155', body: 'Седан', svg: 'sedan' },
+      { make: 'Annis', model: 'Myata', category: 'comfort', drive: 'RWD', years: [1990, 1992, 1995], basePrice: 390000, maxPrice: 610000, speed: 198, color: '#dc2626', body: 'Родстер', svg: 'sport' },
+      { make: 'Dinka', model: 'BSX', category: 'comfort', drive: 'FWD', years: [2002, 2004, 2006], basePrice: 420000, maxPrice: 650000, speed: 232, color: '#1e293b', body: 'Купе', svg: 'sport' },
+      { make: 'Bollokan', model: 'Rito III 1.6', category: 'comfort', drive: 'FWD', years: [2013, 2015, 2016], basePrice: 450000, maxPrice: 690000, speed: 192, color: '#b91c1c', body: 'Седан', svg: 'sedan' },
+      { make: 'Maibatsu', model: 'Ellipse GSX 1999', category: 'comfort', drive: 'AWD', years: [1997, 1999, 2000], basePrice: 480000, maxPrice: 740000, speed: 240, color: '#16a34a', body: 'Купе', svg: 'sport' },
+      { make: 'Bollokan', model: 'Solar 1.6', category: 'comfort', drive: 'FWD', years: [2013, 2015, 2017], basePrice: 510000, maxPrice: 780000, speed: 192, color: '#475569', body: 'Седан', svg: 'sedan' },
+      { make: 'Karin', model: 'Altura 2001', category: 'comfort', drive: 'RWD', years: [2001, 2003, 2005], basePrice: 540000, maxPrice: 820000, speed: 200, color: '#475569', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Pulo Sedan', category: 'comfort', drive: 'FWD', years: [2015, 2017, 2019], basePrice: 570000, maxPrice: 870000, speed: 195, color: '#64748b', body: 'Седан', svg: 'sedan' },
+      { make: 'Dinka', model: 'Entegra Type R', category: 'comfort', drive: 'FWD', years: [2008, 2010, 2012], basePrice: 620000, maxPrice: 940000, speed: 235, color: '#ffffff', body: 'Хэтчбек', svg: 'sport' },
+      { make: 'Dinka', model: 'Civil 2019', category: 'comfort', drive: 'FWD', years: [2018, 2019, 2021], basePrice: 680000, maxPrice: 1020000, speed: 210, color: '#0ea5e9', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Olivia A7 2017', category: 'comfort', drive: 'FWD', years: [2016, 2017, 2019], basePrice: 740000, maxPrice: 1120000, speed: 215, color: '#1e293b', body: 'Лифтбек', svg: 'sedan' },
+      { make: 'Bollokan', model: 'Elancier M-Line', category: 'comfort', drive: 'FWD', years: [2019, 2021, 2022], basePrice: 810000, maxPrice: 1220000, speed: 208, color: '#334155', body: 'Седан', svg: 'sedan' },
+      { make: 'BF', model: 'Wolf R 8 2020', category: 'comfort', drive: 'AWD', years: [2019, 2020, 2022], basePrice: 880000, maxPrice: 1320000, speed: 250, color: '#2563eb', body: 'Хэтчбек', svg: 'sport' },
+      { make: 'Karin', model: 'Waris GR 2021', category: 'comfort', drive: 'AWD', years: [2020, 2021, 2023], basePrice: 950000, maxPrice: 1400000, speed: 245, color: '#dc2626', body: 'Хэтчбек', svg: 'sport' },
+      { make: 'Obey', model: '80 B4 1996', category: 'business', drive: 'FWD', years: [1994, 1996, 1997], basePrice: 1300000, maxPrice: 1850000, speed: 215, color: '#334155', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: 'W5 E28', category: 'business', drive: 'RWD', years: [1984, 1986, 1987], basePrice: 1350000, maxPrice: 1950000, speed: 220, color: '#1e293b', body: 'Седан', svg: 'classic' },
+      { make: 'Ubermacht', model: '5-line E34', category: 'business', drive: 'RWD', years: [1991, 1993, 1995], basePrice: 1420000, maxPrice: 2050000, speed: 235, color: '#0f172a', body: 'Седан', svg: 'classic' },
+      { make: 'Ubermacht', model: 'W5 E39', category: 'business', drive: 'RWD', years: [1998, 2000, 2002], basePrice: 1500000, maxPrice: 2180000, speed: 242, color: '#1e293b', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: '7-line E38', category: 'business', drive: 'RWD', years: [1996, 1998, 2001], basePrice: 1600000, maxPrice: 2320000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: '3-line E90', category: 'business', drive: 'RWD', years: [2007, 2009, 2011], basePrice: 1700000, maxPrice: 2450000, speed: 245, color: '#475569', body: 'Седан', svg: 'sedan' },
+      { make: 'Karin', model: 'Camria V40', category: 'business', drive: 'FWD', years: [2008, 2010, 2011], basePrice: 1800000, maxPrice: 2600000, speed: 215, color: '#1e293b', body: 'Седан', svg: 'sedan' },
+      { make: 'Benefactor', model: 'S-series W140', category: 'business', drive: 'RWD', years: [1993, 1995, 1998], basePrice: 1950000, maxPrice: 2800000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan' },
+      { make: 'Benefactor', model: 'E-series 55 W210', category: 'business', drive: 'RWD', years: [1998, 2000, 2002], basePrice: 2100000, maxPrice: 3000000, speed: 255, color: '#1e293b', body: 'Седан', svg: 'sedan' },
+      { make: 'Karin', model: 'Camria V55', category: 'business', drive: 'FWD', years: [2015, 2016, 2017], basePrice: 2250000, maxPrice: 3200000, speed: 220, color: '#f8fafc', body: 'Седан', svg: 'sedan' },
+      { make: 'Benefactor', model: 'E-series W212', category: 'business', drive: 'RWD', years: [2011, 2013, 2015], basePrice: 2400000, maxPrice: 3450000, speed: 248, color: '#334155', body: 'Седан', svg: 'sedan' },
+      { make: 'Emperor', model: 'GC', category: 'business', drive: 'RWD', years: [2013, 2015, 2017], basePrice: 2550000, maxPrice: 3650000, speed: 238, color: '#475569', body: 'Седан', svg: 'sedan' },
+      { make: 'Benefactor', model: '500E M124 1990', category: 'business', drive: 'RWD', years: [1990, 1992, 1994], basePrice: 2700000, maxPrice: 3850000, speed: 260, color: '#1e293b', body: 'Седан', svg: 'classic' },
+      { make: 'Benefactor', model: 'S-series W221', category: 'business', drive: 'AWD', years: [2008, 2010, 2012], basePrice: 2850000, maxPrice: 4050000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: 'W5 H10 2016', category: 'business', drive: 'RWD', years: [2014, 2016, 2017], basePrice: 2950000, maxPrice: 4200000, speed: 250, color: '#1e40af', body: 'Седан', svg: 'sedan' },
+      { make: 'Karin', model: 'Camria V70 2.5', category: 'business', drive: 'FWD', years: [2019, 2021, 2023], basePrice: 3050000, maxPrice: 4300000, speed: 225, color: '#f8fafc', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: '330I J20 2021', category: 'business', drive: 'RWD', years: [2020, 2021, 2023], basePrice: 3150000, maxPrice: 4450000, speed: 250, color: '#3b82f6', body: 'Седан', svg: 'sedan' },
+      { make: 'Obey', model: 'V6 Awand 2026', category: 'business', drive: 'AWD', years: [2024, 2025, 2026], basePrice: 3200000, maxPrice: 4500000, speed: 250, color: '#0284c7', body: 'Универсал', svg: 'sedan' },
+      { make: 'RUNE', model: 'Taiga Legend', category: 'premium', drive: 'AWD', years: [2018, 2020, 2022], basePrice: 5000000, maxPrice: 7200000, speed: 170, color: '#15803d', body: 'Внедорожник', svg: 'suv' },
+      { make: 'BF', model: 'Bigfoot 2014', category: 'premium', drive: 'AWD', years: [2012, 2014, 2016], basePrice: 5400000, maxPrice: 7800000, speed: 185, color: '#b45309', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Pfister', model: 'Rayenne 955 Turbo', category: 'premium', drive: 'AWD', years: [2006, 2008, 2010], basePrice: 5800000, maxPrice: 8400000, speed: 275, color: '#0f172a', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Ubermacht', model: 'Y5 E53', category: 'premium', drive: 'AWD', years: [2003, 2005, 2006], basePrice: 6200000, maxPrice: 9000000, speed: 240, color: '#1e293b', body: 'Кроссовер', svg: 'suv' },
+      { make: 'BF', model: 'Twareg', category: 'premium', drive: 'AWD', years: [2011, 2013, 2015], basePrice: 6800000, maxPrice: 9800000, speed: 230, color: '#334155', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Benefactor', model: 'Ml63 2010', category: 'premium', drive: 'AWD', years: [2008, 2010, 2011], basePrice: 7400000, maxPrice: 10600000, speed: 250, color: '#090d16', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Karin', model: 'RV-Four IV', category: 'premium', drive: 'AWD', years: [2016, 2018, 2020], basePrice: 8000000, maxPrice: 11500000, speed: 205, color: '#f8fafc', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Ubermacht', model: 'Y5 E70 3.0d', category: 'premium', drive: 'AWD', years: [2010, 2012, 2013], basePrice: 8600000, maxPrice: 12400000, speed: 242, color: '#1e293b', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Karin', model: 'Grand Cruiser 100', category: 'premium', drive: 'AWD', years: [2003, 2005, 2007], basePrice: 9200000, maxPrice: 13200000, speed: 200, color: '#475569', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Vapid', model: 'Bronzo Predator', category: 'premium', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 9900000, maxPrice: 14200000, speed: 195, color: '#eab308', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Karin', model: 'Grand Cruiser 200', category: 'premium', drive: 'AWD', years: [2015, 2017, 2020], basePrice: 10800000, maxPrice: 15500000, speed: 215, color: '#090d16', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Albany', model: 'Excalibur', category: 'premium', drive: 'AWD', years: [2018, 2020, 2022], basePrice: 11600000, maxPrice: 16700000, speed: 220, color: '#000000', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Pfister', model: 'Mascan 2024', category: 'premium', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 12400000, maxPrice: 17800000, speed: 260, color: '#0284c7', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Karin', model: 'Thunder 2021', category: 'premium', drive: 'AWD', years: [2020, 2021, 2023], basePrice: 13200000, maxPrice: 19000000, speed: 200, color: '#b91c1c', body: 'Пикап', svg: 'suv' },
+      { make: 'Bravado', model: 'RUM TPX', category: 'premium', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 14000000, maxPrice: 20000000, speed: 210, color: '#1e293b', body: 'Пикап', svg: 'suv' },
+      { make: 'Karin', model: 'Grand Cruiser 300', category: 'premium', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 14800000, maxPrice: 21000000, speed: 225, color: '#ffffff', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Benefactor', model: 'G-series 63 W463', category: 'premium', drive: 'AWD', years: [2019, 2021, 2023], basePrice: 15500000, maxPrice: 21800000, speed: 250, color: '#090d16', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Ubermacht', model: 'Y7W G07', category: 'premium', drive: 'AWD', years: [2021, 2023, 2024], basePrice: 16000000, maxPrice: 22000000, speed: 250, color: '#0f172a', body: 'Внедорожник', svg: 'suv' },
+      { make: 'Annis', model: '350x', category: 'sport', drive: 'RWD', years: [2003, 2005, 2007], basePrice: 1350000, maxPrice: 1950000, speed: 255, color: '#ea580c', body: 'Купе', svg: 'sport' },
+      { make: 'Annis', model: 'Slivia S13', category: 'sport', drive: 'RWD', years: [1989, 1991, 1993], basePrice: 1420000, maxPrice: 2050000, speed: 228, color: '#16a34a', body: 'Купе', svg: 'sport' },
+      { make: 'Karin', model: 'Marco 2 JZX100', category: 'sport', drive: 'RWD', years: [1997, 1999, 2000], basePrice: 1520000, maxPrice: 2200000, speed: 245, color: '#ffffff', body: 'Седан', svg: 'sedan' },
+      { make: 'Ubermacht', model: 'W3 E46', category: 'sport', drive: 'RWD', years: [2001, 2003, 2005], basePrice: 1620000, maxPrice: 2350000, speed: 260, color: '#eab308', body: 'Купе', svg: 'sport' },
+      { make: 'Karin', model: 'Imperia MRX STI 1', category: 'sport', drive: 'AWD', years: [1998, 2000, 2002], basePrice: 1720000, maxPrice: 2500000, speed: 250, color: '#1d4ed8', body: 'Седан', svg: 'sport' },
+      { make: 'Annis', model: '300XZ 1994', category: 'sport', drive: 'RWD', years: [1992, 1994, 1996], basePrice: 1820000, maxPrice: 2650000, speed: 250, color: '#dc2626', body: 'Купе', svg: 'sport' },
+      { make: 'Karin', model: 'ZBR St 2020', category: 'sport', drive: 'RWD', years: [2019, 2020, 2022], basePrice: 1920000, maxPrice: 2780000, speed: 235, color: '#0ea5e9', body: 'Купе', svg: 'sport' },
+      { make: 'Maibatsu', model: 'Lance Revolution 10', category: 'sport', drive: 'AWD', years: [2010, 2012, 2014], basePrice: 2050000, maxPrice: 2950000, speed: 255, color: '#ffffff', body: 'Седан', svg: 'sport' },
+      { make: 'Vapid', model: 'Stud Boss 1970', category: 'sport', drive: 'RWD', years: [1969, 1970, 1972], basePrice: 2180000, maxPrice: 3150000, speed: 230, color: '#f59e0b', body: 'Купе', svg: 'classic' },
+      { make: 'Maibatsu', model: 'Lance Revolution 6', category: 'sport', drive: 'AWD', years: [1999, 2000, 2001], basePrice: 2320000, maxPrice: 3350000, speed: 250, color: '#dc2626', body: 'Седан', svg: 'sport' },
+      { make: 'Ubermacht', model: 'W3 E30 1990', category: 'sport', drive: 'RWD', years: [1988, 1990, 1991], basePrice: 2450000, maxPrice: 3550000, speed: 240, color: '#dc2626', body: 'Купе', svg: 'classic' },
+      { make: 'Annis', model: 'Slivia S15', category: 'sport', drive: 'RWD', years: [1999, 2001, 2002], basePrice: 2580000, maxPrice: 3750000, speed: 250, color: '#3b82f6', body: 'Купе', svg: 'sport' },
+      { make: 'Declasse', model: 'Gamaro', category: 'sport', drive: 'RWD', years: [2016, 2018, 2020], basePrice: 2680000, maxPrice: 3880000, speed: 265, color: '#eab308', body: 'Купе', svg: 'sport' },
+      { make: 'Annis', model: 'PX7', category: 'sport', drive: 'RWD', years: [1993, 1996, 1998], basePrice: 2780000, maxPrice: 4000000, speed: 260, color: '#eab308', body: 'Купе', svg: 'sport' },
+      { make: 'Annis', model: 'GS-R M32', category: 'sport', drive: 'AWD', years: [1991, 1993, 1994], basePrice: 2880000, maxPrice: 4150000, speed: 260, color: '#475569', body: 'Купе', svg: 'sport' },
+      { make: 'Vapid', model: 'Stud Zelby GS500', category: 'sport', drive: 'RWD', years: [2018, 2020, 2022], basePrice: 2980000, maxPrice: 4280000, speed: 285, color: '#1e3a8a', body: 'Купе', svg: 'sport' },
+      { make: 'Karin', model: 'Superia A80', category: 'sport', drive: 'RWD', years: [1994, 1997, 1998], basePrice: 3080000, maxPrice: 4380000, speed: 270, color: '#dc2626', body: 'Купе', svg: 'sport' },
+      { make: 'Ubermacht', model: 'W4 F82', category: 'sport', drive: 'RWD', years: [2015, 2017, 2019], basePrice: 3150000, maxPrice: 4450000, speed: 280, color: '#06b6d4', body: 'Купе', svg: 'sport' },
+      { make: 'Annis', model: 'GS-R M34', category: 'sport', drive: 'AWD', years: [1999, 2001, 2002], basePrice: 3200000, maxPrice: 4500000, speed: 275, color: '#1e40af', body: 'Купе', svg: 'sport' },
+      { make: 'Coil', model: 'CU7 Max 2024', category: 'luxury', drive: 'AWD', years: [2023, 2024, 2025], basePrice: 40000000, maxPrice: 56000000, speed: 300, color: '#38bdf8', body: 'Седан', svg: 'sport' },
+      { make: 'Benefactor', model: 'M-Bach S560', category: 'luxury', drive: 'RWD', years: [2018, 2020, 2021], basePrice: 42000000, maxPrice: 58000000, speed: 260, color: '#090d16', body: 'Седан', svg: 'sedan' },
+      { make: 'Enus', model: 'Mainland GT W12', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2023], basePrice: 44000000, maxPrice: 60000000, speed: 330, color: '#047857', body: 'Купе', svg: 'sport' },
+      { make: 'Pfister', model: 'Teycan', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 46000000, maxPrice: 62000000, speed: 280, color: '#0ea5e9', body: 'Седан', svg: 'sport' },
+      { make: 'Pfister', model: '811 Turbo S 2021', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2023], basePrice: 48000000, maxPrice: 64000000, speed: 335, color: '#94a3b8', body: 'Купе', svg: 'sport' },
+      { make: 'Pegassi', model: 'Hurricane', category: 'luxury', drive: 'AWD', years: [2017, 2019, 2021], basePrice: 50000000, maxPrice: 66000000, speed: 325, color: '#f59e0b', body: 'Купе', svg: 'sport' },
+      { make: 'Enus', model: 'Shade Extended', category: 'luxury', drive: 'AWD', years: [2021, 2022, 2024], basePrice: 52000000, maxPrice: 68000000, speed: 260, color: '#1e293b', body: 'Седан', svg: 'sedan' },
+      { make: 'Grotti', model: '854 Italy', category: 'luxury', drive: 'RWD', years: [2016, 2018, 2020], basePrice: 54000000, maxPrice: 70000000, speed: 340, color: '#dc2626', body: 'Купе', svg: 'sport' },
+      { make: 'Enus', model: 'Phantasm 2018', category: 'luxury', drive: 'RWD', years: [2018, 2020, 2022], basePrice: 56000000, maxPrice: 71000000, speed: 250, color: '#090d16', body: 'Седан', svg: 'sedan' },
+      { make: 'Pegassi', model: 'Ursus 4.0 TT', category: 'luxury', drive: 'AWD', years: [2020, 2022, 2023], basePrice: 58000000, maxPrice: 72000000, speed: 305, color: '#eab308', body: 'Кроссовер', svg: 'suv' },
+      { make: 'Pfister', model: '811 GT3RS 2023', category: 'luxury', drive: 'RWD', years: [2022, 2023, 2024], basePrice: 60000000, maxPrice: 72500000, speed: 310, color: '#ffffff', body: 'Купе', svg: 'sport' },
+      { make: 'Pegassi', model: 'Avendore SJW', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2022], basePrice: 62000000, maxPrice: 73000000, speed: 350, color: '#ea580c', body: 'Купе', svg: 'sport' },
+      { make: 'Grotti', model: 'P40', category: 'luxury', drive: 'RWD', years: [1989, 1990, 1992], basePrice: 64000000, maxPrice: 73500000, speed: 324, color: '#dc2626', body: 'Купе', svg: 'sport' },
+      { make: 'Truffade', model: 'Shiron', category: 'luxury', drive: 'AWD', years: [2019, 2021, 2022], basePrice: 66000000, maxPrice: 74000000, speed: 420, color: '#1e3a8a', body: 'Купе', svg: 'sport' },
+      { make: 'Benefactor', model: 'ASG P-One', category: 'luxury', drive: 'AWD', years: [2022, 2023, 2024], basePrice: 68000000, maxPrice: 74500000, speed: 355, color: '#cbd5e1', body: 'Купе', svg: 'sport' },
+      { make: 'Grotti', model: 'SP90 Strata', category: 'luxury', drive: 'AWD', years: [2021, 2023, 2024], basePrice: 70000000, maxPrice: 75000000, speed: 345, color: '#b91c1c', body: 'Купе', svg: 'sport' },
+      { make: 'Progen', model: 'SpeedT', category: 'luxury', drive: 'RWD', years: [2020, 2021, 2022], basePrice: 72000000, maxPrice: 75000000, speed: 403, color: '#0284c7', body: 'Купе', svg: 'sport' },
+      { make: 'Pegassi', model: 'Rewuelto', category: 'luxury', drive: 'AWD', years: [2023, 2024, 2025], basePrice: 75000000, maxPrice: 75000000, speed: 350, color: '#f97316', body: 'Купе', svg: 'sport' }
     ];
 
     const CarVector = React.memo(function CarVector({
@@ -6853,9 +6876,25 @@
       luxury: 6.0
     };
 
+    // Скидка стартовой специализации «Механик». Работает как потолок скидки:
+    // не суммируется с перком mechanic, поэтому -20% остаются -20%, а не -24%.
+    function getRepairSpecMultiplier(player) {
+      const value = Math.max(0, Math.min(0.5, Number(player?.repairDiscount) || 0));
+      return 1 - value;
+    }
+
+    // Старые сейвы не имеют fromAuction/isAuctionCar — определяем аукционное
+    // происхождение по маркеру в названии/контейнеру, чтобы достижение работало.
+    function isAuctionRestorationCar(car) {
+      if (!car) return false;
+      if (car.fromAuction || car.isAuctionCar || car.isContainerCar) return true;
+      return String(car.fullName || '').includes('[Гаражный аукцион]');
+    }
+
     function getCheckEngineRepairCost(car, player, isOriginal = false) {
       const garageTier = player?.equipment?.garageTier || 0;
       let discount = Math.max(0.2, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      discount = Math.min(discount, getRepairSpecMultiplier(player));
       if (garageTier === 1) discount *= 0.75;
       if (garageTier >= 2) discount *= 0.50;
       const err = (Array.isArray(car?.obdErrors) ? car.obdErrors[0] : null) || { cost: 7500 };
@@ -6877,7 +6916,7 @@
         luxury: 60000
       };
       const base = baseByTier[car?.tier] || 18000;
-      const discount = Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       let cost = Math.max(6000, Math.round(base * discount * (1 - parts)));
       if ((player?.equipment?.garageTier || 0) < 2) cost = Math.round(cost * 1.35);
@@ -6886,21 +6925,21 @@
 
     function getCylinderRepairCost(car, player) {
       const base = car?.tier === 'budget' ? 22000 : (car?.tier === 'comfort' ? 32000 : 45000);
-      const discount = Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       return Math.max(8000, Math.round(base * discount * (1 - parts)));
     }
 
     function getGbcRepairCost(car, player) {
       const base = car?.tier === 'budget' ? 14000 : (car?.tier === 'comfort' ? 22000 : (car?.tier === 'business' ? 32000 : 48000));
-      const discount = Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       return Math.max(6000, Math.round(base * discount * (1 - parts)));
     }
 
     function getValveRepairCost(car, player) {
       const base = car?.tier === 'budget' ? 4500 : (car?.tier === 'comfort' ? 12000 : 26000);
-      const discount = Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       let cost = Math.max(2500, Math.round(base * discount * (1 - parts)));
       if ((player?.equipment?.garageTier || 0) < 3) cost = Math.round(cost * 1.40);
@@ -6909,7 +6948,7 @@
 
     function getRodKnockRepairCost(car, player) {
       const base = car?.tier === 'budget' ? 16000 : (car?.tier === 'comfort' ? 24000 : 38000);
-      const discount = Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.4, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       let cost = Math.max(5000, Math.round(base * discount * (1 - parts)));
       if ((player?.equipment?.garageTier || 0) < 2) cost = Math.round(cost * 1.35);
@@ -6918,7 +6957,7 @@
 
     function getFuelInjectionRepairCost(car, player, isUltrasound = false) {
       const base = isUltrasound ? 6500 : 2800;
-      const discount = Math.max(0.5, 1 - (player?.perks?.mechanic || 0) * 0.05);
+      const discount = Math.min(Math.max(0.5, 1 - (player?.perks?.mechanic || 0) * 0.05), getRepairSpecMultiplier(player));
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       let cost = Math.round(base * discount * (1 - parts));
       if ((player?.equipment?.garageTier || 0) === 0) cost = Math.round(cost * 1.40);
@@ -6929,7 +6968,7 @@
       const def = (car?.mechanicalDefect && typeof car.mechanicalDefect === 'object') ? car.mechanicalDefect : { cost: 4200 };
       const parts = BALANCE_CONFIG.getRepairPartsDiscount(player?.mastery);
       let cost = isOriginal ? (def?.cost || 4200) : Math.round((def?.cost || 4200) * 0.7);
-      return Math.round(cost * (1 - parts));
+      return Math.round(cost * (1 - parts) * getRepairSpecMultiplier(player));
     }
 
     // «Живой» симптом скрытых дефектов ДВС: короткая улика в карточке лота до покупки,
@@ -6991,8 +7030,8 @@
           OBD_ERROR_PENALTY_MIN_PCT: 0.002,
           OBD_ERROR_PENALTY_MAX_PCT: 0.02,
           MIN_FACTOR: 0.70,
-          DETAILING_BONUS: 0.06,
-          PRO_CODING_BONUS: 0.08,
+          DETAILING_BONUS: 0.03,
+          PRO_CODING_BONUS: 0.05,
           ORIGINAL_HISTORY_BONUS: 0.04
         };
 
@@ -7098,12 +7137,14 @@
         breakdown.push(`Детейлинг и зеркальный глянец +${(cfg.DETAILING_BONUS * 100).toFixed(1).replace('.0', '')}%`);
       }
       if (car.isCodedExtra) {
-        bonusMultiplier += (cfg.PRO_CODING_BONUS || 0.08);
-        breakdown.push(`PROS адаптация ЭБУ +${((cfg.PRO_CODING_BONUS || 0.08) * 100).toFixed(1).replace('.0', '')}%`);
-      }
-      if (Number(car.prosItBoost) > 1) {
-        bonusMultiplier *= Number(car.prosItBoost);
-        breakdown.push(`IT-Диагност +${Math.round((Number(car.prosItBoost) - 1) * 100)}%`);
+        const codingBonus = cfg.PRO_CODING_BONUS || 0.05;
+        bonusMultiplier += codingBonus;
+        breakdown.push(`PROS адаптация ЭБУ +${(codingBonus * 100).toFixed(1).replace('.0', '')}%`);
+        const prosMult = Math.min(1.15, Math.max(1, Number(car.prosItBoost) || 1));
+        if (prosMult > 1) {
+          bonusMultiplier *= prosMult;
+          breakdown.push(`IT-Диагност +${Math.round((prosMult - 1) * 100)}%`);
+        }
       }
       if (car.isOriginalServiced) {
         bonusMultiplier += (cfg.ORIGINAL_HISTORY_BONUS || 0.04);
@@ -7119,7 +7160,6 @@
       }
 
       const foundItems = [
-        ...(Array.isArray(car.foundPerks) ? car.foundPerks : []),
         ...(Array.isArray(car.easterEggs) ? car.easterEggs : []),
         ...(car.foundItem ? [car.foundItem] : []),
         ...(car.easterEgg ? [car.easterEgg] : [])
@@ -7156,11 +7196,16 @@
 
     function calcBodyRepairCost(partsToFix, playerObj, isBulk = true) {
       if (!partsToFix || partsToFix.length === 0) return 0;
-      const discount = 1 - ((playerObj?.perks?.mechanic || 0) * 0.05);
+      const garageTier = playerObj?.equipment?.garageTier || 0;
+      let discount = 1 - ((playerObj?.perks?.mechanic || 0) * 0.05);
+      // Специализация «Механик» и оборудование цеха действуют и на кузовные работы.
+      discount = Math.min(discount, getRepairSpecMultiplier(playerObj));
+      if (garageTier === 1) discount *= 0.75;
+      if (garageTier >= 2) discount *= 0.50;
       const partsDiscount = (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.getRepairPartsDiscount)
         ? BALANCE_CONFIG.getRepairPartsDiscount(playerObj?.mastery)
         : 0;
-      const isOutsourced = (playerObj?.equipment?.garageTier || 0) === 0;
+      const isOutsourced = garageTier === 0;
       let cost = Math.max(
         isBulk ? 6000 : 2500,
         Math.round(partsToFix.reduce((acc, p) => acc + (p?.cost || 6000), 0) * Math.max(0.4, discount) * (1 - partsDiscount))
@@ -7310,7 +7355,7 @@
         const defectLoss = Math.max(0, knownEst.estimate - fullEst.estimate);
         const maxDiscountPct = pricingCfg?.MAX_DEFECT_DISCOUNT?.[tier] || 0.06;
         const defectDiscount = Math.min(defectLoss, Math.round(baseAsking * maxDiscountPct));
-        absoluteFloor = Math.max(roundPrice(baseAsking * 0.65), roundPrice(initialFloor - defectDiscount));
+        absoluteFloor = Math.max(roundPrice(baseAsking * 0.70), roundPrice(initialFloor - defectDiscount));
       }
 
       return {
@@ -7663,7 +7708,8 @@
         }
       }
 
-      const plateExtra = coolPlateObj ? roundPrice(coolPlateObj.value * 0.75) : 0;
+      // Номер уже учтён в sellerView.estimate через plateBonus; отдельная наценка
+      // plateExtra давала двойной учёт стоимости номера в asking.
 
       // Цена продавца: sellerView с учетом видимых кузовных дефектов, скрытые дефекты продавец НЕ учитывает
       const partialCar = {
@@ -7693,7 +7739,6 @@
       const markupRange = pricingCfg.ARCHETYPE_MARKUP?.[archKey] || [0.93, 0.98];
       const markupFactor = markupRange[0] + Math.random() * (markupRange[1] - markupRange[0]);
       let baseAsking = Math.round((sellerView.estimate * markupFactor) / 5000) * 5000;
-      baseAsking += plateExtra;
 
       // Региональный арбитраж: профильный регион продаёт дешевле, «вычерпанный» рынок — дороже
       const regionBuyMod = getCityBuyMod(city, tmpl.category);
@@ -7716,8 +7761,11 @@
       const sellerFloors = calculateSellerFloors(baseAsking, arch, fullCarProto);
       const initialSellerFloor = sellerFloors.initialFloor;
       const absoluteFloor = sellerFloors.absoluteFloor;
-      const sellerFlexibility = 0.94 + Math.random() * 0.12;
       const plateNumber = (coolPlateObj && coolPlateObj.plate) ? coolPlateObj.plate : generateRandomPlateNumber(city);
+
+      const initialMinorDefects = [];
+      if (displayedMileage >= 180000 && Math.random() < 0.25) initialMinorDefects.push('salon_wear');
+      if (tmpl.category !== 'luxury' && displayedMileage >= 220000 && Math.random() < 0.20) initialMinorDefects.push('suspension');
 
       const builtCar = {
         id: 'car_' + Math.random().toString(36).substring(2, 9),
@@ -7751,8 +7799,6 @@
         body: tmpl.body,
         svg: tmpl.svg,
         seller: arch,
-        sellerFlexibility,
-        negotiationLuck: Math.random(),
         patience: arch.maxPatience,
         isBlocked: false,
         usedDefectArgs: [],
@@ -7770,7 +7816,7 @@
         ],
         rsaHistory: null,
         probedParts: {},
-        knownDefects: [],
+        knownDefects: initialMinorDefects,
         legalCheckedTier: 0,
         legalCheckedTiers: [],
         engineChecked: false,
@@ -7925,6 +7971,7 @@
         { make: 'Obey', model: '80 B4 1996', year: 1989, ask: 190000, val: 380000, color: '#334155', engine: '1.8 МТ (90 л.с.)' }
       ];
       const choice = retroModels[Math.floor(Math.random() * retroModels.length)];
+      const askPrice = Math.round((choice.val * 0.85) / 1000) * 1000;
       const carId = `capsule_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
       const capsulePlate = generateRandomPlateNumber(cityName);
 
@@ -7940,8 +7987,8 @@
         pricingModel: 2,
         color: choice.color,
         engine: choice.engine,
-        askingPrice: choice.ask,
-        agreedPrice: choice.ask,
+        askingPrice: askPrice,
+        agreedPrice: askPrice,
         marketValue: choice.val,
         govPrice: choice.val,
         city: cityName,
@@ -7988,6 +8035,7 @@
         { make: 'Benefactor', model: 'ASG P-One', year: 2022, ask: 8200000, val: 12600000, color: '#94a3b8', engine: '4.0 V8 Biturbo (585 л.с.)' }
       ];
       const choice = vipModels[Math.floor(Math.random() * vipModels.length)];
+      const askPrice = Math.round((choice.val * 0.92) / 1000) * 1000;
       const carId = `vip_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
       const aviationCar = {
@@ -8002,8 +8050,8 @@
         pricingModel: 2,
         color: choice.color,
         engine: choice.engine,
-        askingPrice: choice.ask,
-        agreedPrice: choice.ask,
+        askingPrice: askPrice,
+        agreedPrice: askPrice,
         marketValue: choice.val,
         govPrice: choice.val,
         city: cityName,
@@ -8183,6 +8231,17 @@
       );
     }
     const SAVE_KEY = 'baryga_ultimate_v18_save';
+
+    // Безопасное чтение сейва для инициализации транзиентных состояний (аукцион, контейнеры, ГРЗ).
+    function readSaveSnapshotSafe() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     // Бэкап пишем не чаще раза в 30 секунд: иначе каждый чих дублирует весь сейв
     let lastBackupWriteAt = 0;
     const SAVE_BACKUP_KEY = 'baryga_ultimate_v18_backup';
@@ -8461,6 +8520,15 @@
         return { allowed: true, reason: null };
       }
 
+      // Машина под задатком не может быть продана по контракту, разобрана или утилизирована:
+      // иначе игрок получает задаток и полную цену/детали, а покупатель — «голое» авто.
+      if (car.reservedDeposit && ['contract_deal', 'part_out', 'scrap'].includes(actionType)) {
+        return {
+          allowed: false,
+          reason: 'Автомобиль забронирован задатком. Дождитесь выкупа, отмените бронь или верните задаток.'
+        };
+      }
+
       // 2. Машина в пути (доставка) - запрещено всё, кроме просмотра
       const isCarInTransit = Boolean(
         car.deliveryId ||
@@ -8551,7 +8619,7 @@
         BASE_FEE: 7000,
         KM_RATE: 18,
         VALUE_RATE: 0.0025,
-        INSURANCE_RATE: 0.015,
+        INSURANCE_RATE: 0.0015,
         EXPRESS_MULTIPLIER: 1.5,
         SPEED_BRACKETS: [
           { maxKm: 600, days: 1 },
@@ -8567,7 +8635,7 @@
       }
 
       const carVal = Number(car.currentValue || car.marketValue || car.buyPrice || 100000);
-      const insuranceCost = isInsured ? Math.round(carVal * (cfg.INSURANCE_RATE || 0.015)) : 0;
+      const insuranceCost = isInsured ? Math.round(carVal * (cfg.INSURANCE_RATE || 0.0015)) : 0;
       // Пакетная скидка: если по этому маршруту уже едет автовоз игрока, попутная подача дешевле на 20%
       const batchDiscount = (Number(batchCount) || 0) >= 1 ? 0.8 : 1;
       const baseFreight = (cfg.BASE_FEE + distanceKm * cfg.KM_RATE + carVal * cfg.VALUE_RATE) * (isExpress ? cfg.EXPRESS_MULTIPLIER : 1) * batchDiscount;
@@ -8732,7 +8800,8 @@
             const partRu = partNamesRu[part] || 'кузова';
 
             if (del.isInsured) {
-              const payout = Number(eventDef.payout) || 7500;
+              const carValue = Number(car?.currentValue || car?.marketValue || car?.buyPrice) || 100000;
+              const payout = Math.max(Number(eventDef.payout) || 7500, Math.round(carValue * 0.005));
               cashDelta += payout;
               bankRecords.push({
                 type: 'income',
@@ -9013,10 +9082,23 @@
           const scratchedPartKey = Object.keys(parts).find(k => parts[k]?.status === 'scratch');
 
           if (scratchedPartKey) {
-            if (currentCash >= detailingCfg.costPerCar) {
+            const carValue = Math.max(10000,
+              Number(car.currentValue) ||
+              Number(car.marketValue) ||
+              Number(car.buyPrice) ||
+              50000
+            );
+            const baseJobCost = Math.max(
+              Number(detailingCfg.costPerCar) || 20000,
+              roundPrice(Math.round(carValue * 0.015))
+            );
+            const garageTier = player?.equipment?.garageTier || 0;
+            const garageDetailingDiscount = garageTier === 1 ? 0.75 : (garageTier >= 2 ? 0.50 : 1);
+            const jobCost = roundPrice(baseJobCost * garageDetailingDiscount);
+            if (currentCash >= jobCost) {
               // Списание средств строго по факту работы
-              currentCash -= detailingCfg.costPerCar;
-              totalCost += detailingCfg.costPerCar;
+              currentCash -= jobCost;
+              totalCost += jobCost;
 
               const carTitle = car.fullName || car.model || 'Автомобиль';
               const partTitle = (typeof BODY_ZONE_LABELS !== 'undefined' && BODY_ZONE_LABELS[scratchedPartKey]) || scratchedPartKey;
@@ -9024,7 +9106,7 @@
               bankRecords.push({
                 type: 'expense',
                 desc: `Предпродажка и полировка: ${carTitle} (г. ${branch.cityName})`,
-                amount: detailingCfg.costPerCar,
+                amount: jobCost,
                 category: 'repairs'
               });
 
@@ -9058,7 +9140,7 @@
                 carName: carTitle,
                 partKey: scratchedPartKey,
                 partName: partTitle,
-                cost: detailingCfg.costPerCar
+                cost: jobCost
               });
             }
             break; // Максимум 1 машина на филиал за ночь
@@ -9900,6 +9982,13 @@
       const buckets = { cut: [], legal: [], engine: [], obd: [], body: [], minor: [] };
       known.forEach((key) => { buckets[getBargainDefectCategory(key)].push(key); });
 
+      // Врезка/распил определяется замером толщиномера, но в knownDefects пишется
+      // ключ кузовной зоны. Добавляем тяжёлую группу, иначе аргумент «распил» недостижим.
+      if (!buckets.cut.length && car?.probedParts) {
+        const hasCutMeasurement = Object.values(car.probedParts).some((value) => /врезк|распил/i.test(String(value || '')));
+        if (hasCutMeasurement) buckets.cut.push('cut');
+      }
+
       const groups = [];
       if (buckets.cut.length) {
         groups.push({
@@ -9994,10 +10083,11 @@
       const alreadyTaken = Math.max(0, asking - agreed);
       // Реальный запас до дна продавца важнее теоретических 30%: если он уже
       // упёрся в currentFloor/absoluteFloor, подсказка обязана показывать 0.
+      // Подсказка считает запас до жёсткого пола (70% asking), а не до текущего
+      // «мягкого» currentFloor: иначе после первого аргумента она ложно показывает 0.
       const sellerFloor = Math.max(
-        Number(car?.currentFloor) || 0,
-        Number(car?.absoluteFloor) || 0,
-        Number(car?.minFloorPrice) || 0
+        roundPrice(asking * 0.70),
+        Number(car?.absoluteFloor) || 0
       );
       const roomToFloor = sellerFloor > 0 ? Math.max(0, agreed - sellerFloor) : Number.POSITIVE_INFINITY;
       const remainingCap = Math.max(0, Math.min(asking * 0.30 - alreadyTaken, roomToFloor));
@@ -10023,10 +10113,9 @@
         let discountLabel;
         if (amount <= 0) {
           discountLabel = roomToFloor < 500 ? 'Торг исчерпан — продавец на дне' : 'Скидка ≈ 0 ₽';
-        } else if (level >= 3) {
-          discountLabel = `Скидка ≈ ${amount.toLocaleString()} ₽`;
         } else {
-          const spread = level <= 1 ? 0.25 : 0.15;
+          // Даже при высоком «Красноречии» ответ продавца случаен — показываем вилку, не «точное» число.
+          const spread = level <= 1 ? 0.25 : (level <= 3 ? 0.15 : 0.10);
           const low = Math.max(500, Math.floor((amount * (1 - spread)) / 500) * 500);
           let high = Math.max(low + 500, Math.round((amount * (1 + spread)) / 500) * 500);
           if (high > remainingCap) high = Math.max(low, Math.floor(remainingCap / 500) * 500);
@@ -10410,7 +10499,7 @@
         id: 'STEP_4_BUY',
         title: 'Шаг 4: Оформление ДКП',
         text: '«Дед Иван Сергеевич согласился на 49 000 ₽! Жми зеленую кнопку «Купить» — оформляем договор купли-продажи!»',
-        hint: 'Нажмите зеленую кнопку «Купить (49 000 ₽)»',
+        hint: 'Нажмите зеленую кнопку «Купить»',
         targetSelector: '[data-ftue-target="chat-buy-deal"], [data-tutorial-target="buy-deal-btn"]',
         contextSelector: '[data-ftue-context="chat-container"]',
         dialogPos: 'top'
@@ -11319,7 +11408,7 @@
      * Генератор сбалансированной партии из 10 авто для контейнерного аукциона
      */
     function generateContainerAuctionBatch(manifest, ticketPrice, luckRank = 0) {
-      const maxAllowedPool = ticketPrice * 10 * 1.20; // Жесткий лимит валовой прибыли партии: +20%
+      const maxAllowedPool = ticketPrice * 10 * 1.06; // Жесткий лимит валовой прибыли партии: +6%
 
       // Допустимые пулы строго 1-3 тиров (без luxury и суперкаров > 4.5 млн)
       const allBudget = CONTAINER_AUCTION_CARS_DB.budget;
@@ -11336,8 +11425,8 @@
         return arr[Math.floor(Math.random() * arr.length)];
       }
 
-      // 1. Джекпот партии (1 авто): строго 2.20x - 2.80x от взноса, потолок 4.5M ₽, строго Tiers 1-3
-      const jackpotMult = 2.20 + Math.random() * 0.60; // 2.20 .. 2.80
+      // 1. Джекпот партии (1 авто): строго 2.10x - 2.50x от взноса, потолок 4.5M ₽, строго Tiers 1-3
+      const jackpotMult = 2.10 + Math.random() * 0.40; // 2.10 .. 2.50
       const rawJackpotTarget = Math.round(ticketPrice * jackpotMult);
       const jackpotPrice = Math.min(rawJackpotTarget, Math.min(Math.round(ticketPrice * 2.80), 4500000));
       // Выбираем топовый лот из JDM/Sport или флагманский Business/Crossover (строго не luxury)
@@ -11345,10 +11434,10 @@
       const jackpotRaw = pickRand(jackpotCandidates);
       const jackpotCar = buildContainerCarInstance(jackpotRaw, ticketPrice, 'jackpot', jackpotPrice, manifest?.portCity);
 
-      // 2. Три окупа (3 авто): строго 1.40x - 1.50x от взноса
+      // 2. Три окупа (3 авто): строго 1.30x - 1.40x от взноса
       const profitCars = [];
       for (let i = 0; i < 3; i++) {
-        const profitMult = 1.40 + Math.random() * 0.10; // 1.40 .. 1.50
+        const profitMult = 1.30 + Math.random() * 0.10; // 1.30 .. 1.40
         const profitPrice = Math.min(4500000, Math.round(ticketPrice * profitMult));
         const profitPool = (manifest && manifest.primaryClasses && manifest.primaryClasses.includes('business'))
           ? [...allBusiness, ...allComfort]
@@ -11357,35 +11446,35 @@
         profitCars.push(buildContainerCarInstance(rawCar, ticketPrice, 'profit', profitPrice, manifest?.portCity));
       }
 
-      // 3. Три «в ноль» (3 авто): строго 0.95x - 1.05x от взноса
+      // 3. Три «в ноль» (3 авто): строго 0.92x - 1.02x от взноса
       const breakevenCars = [];
       for (let i = 0; i < 3; i++) {
-        const beMult = 0.95 + Math.random() * 0.10; // 0.95 .. 1.05
+        const beMult = 0.92 + Math.random() * 0.10; // 0.92 .. 1.02
         const bePrice = Math.round(ticketPrice * beMult);
         const bePool = [...allComfort, ...allBudget.slice(-4)];
         const rawCar = pickRand(bePool);
         breakevenCars.push(buildContainerCarInstance(rawCar, ticketPrice, 'breakeven', bePrice, manifest?.portCity));
       }
 
-      // 4. Три «слива» (3 авто): строго 0.55x - 0.65x от взноса
+      // 4. Три «слива» (3 авто): строго 0.50x - 0.60x от взноса
       const lossCars = [];
       for (let i = 0; i < 3; i++) {
-        const lossMult = 0.55 + Math.random() * 0.10; // 0.55 .. 0.65
+        const lossMult = 0.50 + Math.random() * 0.10; // 0.50 .. 0.60
         const lossPrice = Math.round(ticketPrice * lossMult);
         const lossPool = [...allBudget, ...allComfort.slice(0, 4)];
         const rawCar = pickRand(lossPool);
         lossCars.push(buildContainerCarInstance(rawCar, ticketPrice, 'loss', lossPrice, manifest?.portCity));
       }
 
-      // «Аукционист»: +4% за ранг, что один «слив» окажется джекпотом
+      // «Аукционист»: +2% за ранг, что один «слив» окажется джекпотом
       const auctionLuck = Math.max(0, Math.min(5, Number(luckRank) || 0));
-      if (auctionLuck > 0 && Math.random() < auctionLuck * 0.04) {
+      if (auctionLuck > 0 && Math.random() < auctionLuck * 0.02) {
         lossCars[0] = buildContainerCarInstance(pickRand(jackpotCandidates), ticketPrice, 'jackpot', jackpotPrice, manifest?.portCity);
       }
 
       let batch = [jackpotCar, ...profitCars, ...breakevenCars, ...lossCars];
 
-      // 5. Жесткий математический лимит доходности партии: суммарная цена всех 10 авто <= 120% от общего банка взносов
+      // 5. Жесткий математический лимит доходности партии: суммарная цена всех 10 авто <= 106% от общего банка взносов
       const totalBatchSum = batch.reduce((sum, c) => sum + (c.marketValue || c.currentValue || 0), 0);
       if (totalBatchSum > maxAllowedPool) {
         const scaleFactor = (maxAllowedPool * 0.998) / totalBatchSum;
@@ -11401,7 +11490,7 @@
         });
       }
 
-      // Гарантированная калибровка: суммарный банк 10 авто строго <= 120% от взносов
+      // Гарантированная калибровка: суммарный банк 10 авто строго <= 106% от взносов
       let currentSum = batch.reduce((sum, c) => sum + (c.marketValue || 0), 0);
       if (currentSum > maxAllowedPool) {
         const overage = currentSum - maxAllowedPool;
@@ -11612,6 +11701,7 @@
         quote: template.quote,
         specialTag: 'Контейнерный конфискат',
         isContainerCar: true,
+      isAuctionCar: true,
         seller: {
           name: 'Таможенный терминал',
           type: 'СВХ / Конфискат',
@@ -11722,7 +11812,7 @@
         title: 'Сыщик',
         icon: 'fa-magnifying-glass',
         bonusTitle: 'Глаз вместо прибора',
-        desc: '+25% шанс вскрыть скрытую шпатлёвку органолептически — экономия на толщиномере'
+        desc: '+3% за ранг к ширине зоны замера и +15% за ранг к шансу заметить дефект при промахе — экономия на толщиномере'
       },
       {
         id: 'diagnostic',
@@ -12898,8 +12988,15 @@
     const MreoDepartmentHub = ({ player, setPlayer, garage, setGarage, settings, sfx, showPush, addBankRecord, setIncomeTab }) => {
       const [mreoSubTab, setMreoSubTab] = React.useState('terminal');
       const [terminalMode, setTerminalMode] = React.useState('spinner');
-      const [canClaimPlate, setCanClaimPlate] = React.useState(false);
-      const [currentPlate, setCurrentPlate] = React.useState(() => createRandomGostPlate());
+      const [currentPlate, setCurrentPlate] = React.useState(() => {
+        const saved = player?.mreoCurrentPlate;
+        if (saved && typeof saved === 'object' && saved.l1 && saved.digits && saved.region) return saved;
+        return createRandomGostPlate();
+      });
+      const [canClaimPlate, setCanClaimPlate] = React.useState(() => (
+        (Boolean(player?.mreoCanClaim) || player?.mreoCurrentPlate === currentPlate)
+        && Boolean(currentPlate && !currentPlate.sold && !currentPlate.saved)
+      ));
       const [selectedRegion, setSelectedRegion] = React.useState(() => currentPlate?.region || '777');
       const [showRegionModal, setShowRegionModal] = React.useState(false);
       const [regionQuery, setRegionQuery] = React.useState('');
@@ -12915,16 +13012,29 @@
         plateActionLockRef.current = now;
         return true;
       };
+      const persistPlateNow = () => {
+        setTimeout(() => {
+          try { window.saveGameToStorage?.(); } catch (_) { }
+        }, 150);
+      };
 
+      // Не пересоздаём оплаченный номер при переключении вкладки/режима.
       React.useEffect(() => {
         if (mreoSubTab === 'terminal' && terminalMode === 'spinner') {
-          const initialPlate = createRandomGostPlate();
-          setCurrentPlate(initialPlate);
-          setSelectedRegion(initialPlate.region);
-          setManualRegionInput(initialPlate.region);
-          setCanClaimPlate(false);
+          setSelectedRegion(currentPlate?.region || '777');
+          setManualRegionInput(currentPlate?.region || '777');
         }
       }, [mreoSubTab, terminalMode]);
+
+      // Оплаченный номер и право на его сдачу/сохранение живут в player и попадают в сейв.
+      React.useEffect(() => {
+        setPlayer(p => (
+          p.mreoCurrentPlate === currentPlate && p.mreoCanClaim === canClaimPlate
+            ? p
+            : { ...p, mreoCurrentPlate: currentPlate, mreoCanClaim: canClaimPlate }
+        ));
+        persistPlateNow();
+      }, [currentPlate, canClaimPlate]);
 
       const safeList = Array.isArray(player?.plateSafe) ? player.plateSafe : [];
       const safeCount = safeList.length;
@@ -13951,6 +14061,8 @@
           cash: 90000,
           debt: 0,
           patienceBonus: 0,
+          mreoCurrentPlate: null,
+          mreoCanClaim: false,
           repairDiscount: 0.20,
           totalProfit: 0,
           rep: 1.0,
@@ -14065,8 +14177,8 @@
                 skillPoints: finalSkillPoints,
                 containerCooldownUntilDay: p.containerCooldownUntilDay || 0,
                 patienceBonus: p.patienceBonus !== undefined ? p.patienceBonus : (loadedSpec === 'bargainer' ? 1 : 0),
-                repairDiscount: p.repairDiscount !== undefined ? p.repairDiscount : (loadedSpec === 'mechanic' ? 0.05 : 0),
-                garageSlots: p.garageSlots || p.garageCapacity || 2,
+                repairDiscount: p.repairDiscount !== undefined ? p.repairDiscount : (loadedSpec === 'mechanic' ? 0.20 : 0),
+                garageSlots: p.garageCapacity || p.garageSlots || 2,
                 garageCapacity: p.garageCapacity || p.garageSlots || 2,
                 perks: loadedPerks,
                 equipment: { ...defaultPlayer.equipment, ...(p.equipment || {}) },
@@ -14123,7 +14235,11 @@
         energySpent: 0,
         xpGained: 0
       };
-      const [dailyStats, setDailyStats] = useState(initialDailyStats);
+      const [dailyStats, setDailyStats] = useState(() => {
+        const saved = readSaveSnapshotSafe()?.dailyStats;
+        if (!saved || typeof saved !== 'object') return initialDailyStats;
+        return { ...initialDailyStats, ...saved, bestDeal: saved.bestDeal || null };
+      });
 
       // Модальные окна суточного ритма и аудита
       const [exhaustionModal, setExhaustionModal] = useState({
@@ -14505,13 +14621,41 @@
         } catch (_) { }
         return defaultState;
       });
-      const [garageAuctionStep, setGarageAuctionStep] = useState('bid'); // 'bid' | 'opening' | 'result'
-      const [garageAuctionBox, setGarageAuctionBox] = useState(null);
-      const [garageAuctionResult, setGarageAuctionResult] = useState(null);
+      const [garageAuctionStep, setGarageAuctionStep] = useState(() => {
+        const snap = readSaveSnapshotSafe();
+        const savedStep = snap?.garageAuctionStep;
+        if (savedStep === 'result' && snap?.garageAuctionResult) return 'result';
+        if (savedStep === 'opening' && snap?.garageAuctionResult) return 'opening';
+        return 'bid';
+      }); // 'bid' | 'opening' | 'result'
+      const [garageAuctionBox, setGarageAuctionBox] = useState(() => {
+        const box = readSaveSnapshotSafe()?.garageAuctionBox;
+        return box && typeof box === 'object' ? box : null;
+      });
+      const [garageAuctionResult, setGarageAuctionResult] = useState(() => {
+        const result = readSaveSnapshotSafe()?.garageAuctionResult;
+        return result && typeof result === 'object' ? result : null;
+      });
       const [isActionLocked, setIsActionLocked] = useState(false);
-      const [containerReward, setContainerReward] = useState(null);
-      // Ежедневный лимит: { day: number, count: number } — не более 2 гаражей в день
-      const [garageAuctionDaily, setGarageAuctionDaily] = useState({ day: 0, count: 0 });
+      const [containerReward, setContainerReward] = useState(() => {
+        const reward = readSaveSnapshotSafe()?.containerReward;
+        return reward && typeof reward === 'object' ? reward : null;
+      });
+      // Ежедневный лимит: { day: number, count: number } — не более 1 гаража в день
+      const [garageAuctionDaily, setGarageAuctionDaily] = useState(() => {
+        const daily = readSaveSnapshotSafe()?.garageAuctionDaily;
+        const day = Number(daily?.day) || 0;
+        const count = Math.max(0, Math.floor(Number(daily?.count) || 0));
+        return { day, count: day > 0 ? Math.min(1, count) : 0 };
+      });
+
+      // Восстанавливаем «открытие» бокса после reload: результат уже сохранён,
+      // показываем его без повторного розыгрыша и без списания денег.
+      useEffect(() => {
+        if (garageAuctionStep !== 'opening' || !garageAuctionResult) return undefined;
+        const timer = setTimeout(() => setGarageAuctionStep('result'), 1800);
+        return () => clearTimeout(timer);
+      }, [garageAuctionStep, garageAuctionResult]);
 
 
       function generateGarageAuctionCar(make, model, year, val, desc, type, city, boxPrice = 0) {
@@ -14545,6 +14689,7 @@
           make: make,
           model: model,
           fullName: `${make} ${model} [Гаражный аукцион]`,
+          fromAuction: true,
           plateNumber: auctionPlate,
           year: year || (tmpl.years ? tmpl.years[0] : 1995),
           mileage: mileage,
@@ -14662,7 +14807,7 @@
           'Кооператив «Металлист»', 'Кооператив «Жигули»', 'Кооператив «Радуга»', 'Кооператив «Электрон»', 'Кооператив «Шинник»'
         ];
         const gsk = gskNames[Math.floor(Math.random() * gskNames.length)];
-        const startPrice = 70000 + Math.floor(Math.random() * 4) * 10000;
+        const startPrice = 180000 + Math.floor(Math.random() * 5) * 10000;
         const allRivals = [
           { name: 'Михалыч со стапеля', maxBudget: startPrice + 15000 + Math.floor(Math.random() * 20000), aggression: 0.65 },
           { name: 'Вася «Ломбард»', maxBudget: startPrice + 20000 + Math.floor(Math.random() * 25000), aggression: 0.60 },
@@ -15101,8 +15246,8 @@
 
         const ticket = containerAuction.ticketPrice;
         const auctioneerRank = player.perks?.auctioneer || 0;
-        const discountPct = auctioneerRank * 0.05; // -5% за ранг
-        const finalFee = Math.max(500, roundPrice(ticket * (1 - discountPct)));
+        const discountPct = auctioneerRank * 0.03; // -3% за ранг на контейнерный взнос
+        const finalFee = getContainerAuctionFee(player, ticket);
 
         if (player.cash < finalFee) {
           sfx.playBuzzer?.();
@@ -15113,6 +15258,7 @@
         // Списываем взнос
         setPlayer(p => ({ ...p, cash: p.cash - finalFee }));
         addBankRecord('expense', `Взнос на контейнерном аукционе (${containerAuction.portCity})${discountPct > 0 ? ' [Скидка ' + Math.round(discountPct * 100) + '%]' : ''}`, finalFee, 'other');
+        if (typeof persistSoon === 'function') persistSoon(120);
         sfx.playCash?.();
 
         // Перемешиваем номерки 1..10
@@ -15255,7 +15401,8 @@
 
           // Открытие модального окна презентации выигрыша ContainerRewardModal
           setIsActionLocked(false);
-          setContainerReward(() => ({ car: wonCar, boxCost: prev.ticketPrice || 800000, containerIndex: index, claimed: false }));
+          setContainerReward(() => ({ car: wonCar, boxCost: getContainerAuctionFee(player, prev.ticketPrice || 800000), containerIndex: index, claimed: false }));
+          if (typeof persistSoon === 'function') persistSoon(120);
 
           const nextStep = prev.currentQueueStep + 1;
           const isDone = nextStep >= 10 || newContainers.every(c => c.isOpened);
@@ -15342,7 +15489,8 @@
 
               const wonCar = chosen.car;
               setIsActionLocked(false);
-              setContainerReward(() => ({ car: wonCar, boxCost: prev.ticketPrice || 800000, containerIndex: chosen.index, claimed: false }));
+              setContainerReward(() => ({ car: wonCar, boxCost: getContainerAuctionFee(player, prev.ticketPrice || 800000), containerIndex: chosen.index, claimed: false }));
+              if (typeof persistSoon === 'function') persistSoon(120);
 
               const nextOpenedCount = (prev.playerOpenedCount || 0) + 1;
               if (nextOpenedCount >= 2) {
@@ -15519,24 +15667,14 @@
           return;
         }
 
-        // Проверка дневного лимита: не более 2 гаражей в день
+        // Проверка дневного лимита: не более 1 гаража в день
         const todayCount = garageAuctionDaily.day === player.day ? (garageAuctionDaily.count || 0) : 0;
-        if (todayCount >= 2) {
-          showPush('🚫 Дневной лимит', 'Сегодня вы уже вскрыли 2 заброшенных гаража. Возвращайтесь завтра!');
+        if (todayCount >= 1) {
+          showPush('🚫 Дневной лимит', 'Сегодня вы уже вскрыли заброшенный гараж. Возвращайтесь завтра!');
           return;
         }
         if (!garageAuctionBox) {
           const newBox = generateGarageAuctionBox();
-          // Второй гараж за день — цена x1.3
-          if (todayCount === 1) {
-            newBox.startPrice = Math.round(newBox.startPrice * 1.3);
-            newBox.buyoutPrice = Math.round(newBox.buyoutPrice * 1.3);
-            newBox.currentBid = Math.round(newBox.startPrice + 5000);
-            newBox.biddingLog = [
-              `Торги открыты! Стартовая цена (надбавка x1.6): ${newBox.startPrice.toLocaleString()} ₽.`,
-              `🔨 ${newBox.botRivals[0].name} ставит ${newBox.currentBid.toLocaleString()} ₽!`
-            ];
-          }
           setGarageAuctionBox(newBox);
         }
         (setShowExtraIncomeModal(false), typeof setIncomeTab === 'function' && setIncomeTab('freelance'));
@@ -15593,12 +15731,12 @@
         }));
         setGarageAuctionStep('opening');
 
-        setTimeout(() => {
+        const auctionOutcome = (() => {
           const roll = Math.random();
           let outcome = null;
-          const jackpotBonus = auctioneerRank * 0.04; // +4% к джекпоту за ранг (до 30%)
-          const jackpotThreshold = 0.10 + jackpotBonus;
-          const classicThreshold = Math.min(0.70, 0.50 + jackpotBonus / 2);
+          // Джекпот: строго 5%. «Аукционист» даёт скидку на ставку, но не повышает шанс джекпота.
+          // Раньше было 10% + 4%/ранг (до 30%) — это ломало экономику и правило «>50% — не чаще 5%».
+          const jackpotThreshold = 0.05;
 
           if (roll < jackpotThreshold) {
             // JACKPOT: Time capsule / rare JDM / Bavarian / American muscle / Soviet export
@@ -15615,7 +15753,7 @@
               { make: 'Bravado', model: 'Gauntlet Classic 1970', year: 1970, price: 1850000, desc: 'Настоящий американский маслкар с V8! Завезен моряком в 80-х и укрыт брезентом на 35 лет!' }
             ];
             const picked = jackpotCars[Math.floor(Math.random() * jackpotCars.length)];
-            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'capsule', player.currentCity, price);
+            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'capsule', player.currentCity, finalPrice);
             outcome = {
               type: 'jackpot',
               title: '💎 ДЖЕКПОТ: КАПСУЛА ВРЕМЕНИ!',
@@ -15640,7 +15778,7 @@
               { make: 'RUNE', model: 'Prior 16V', year: 2010, price: 215000, desc: 'Чёрный седан с заводским кондиционером, бодрый 16-клапанник, полностью комплектный!' }
             ];
             const picked = classicCars[Math.floor(Math.random() * classicCars.length)];
-            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'classic', player.currentCity, price);
+            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'classic', player.currentCity, finalPrice);
             outcome = {
               type: 'classic',
               title: '🚗 РЕТРО-КЛАССИКА НА ХОДУ!',
@@ -15661,7 +15799,7 @@
               { make: 'RUNE', model: 'Cheburek 2101', year: 1988, price: 72000, desc: 'Жигуль под гаражный дрифт-проект! Родные крылья, нужно перебрать сцепление и главный цилиндр.' }
             ];
             const picked = barnCars[Math.floor(Math.random() * barnCars.length)];
-            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'barn', player.currentCity, price);
+            const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'barn', player.currentCity, finalPrice);
             outcome = {
               type: 'barn',
               title: '🔧 КОРЧ ПОД ВОССТАНОВЛЕНИЕ',
@@ -15757,10 +15895,12 @@
             sfx.playCash();
           }
 
-          setGarageAuctionResult(outcome);
-          setGarageAuctionStep('result');
-          setGarageAuctionBox(generateGarageAuctionBox()); // Refresh for next round
-        }, 2200);
+          return outcome;
+        })();
+        setGarageAuctionResult(auctionOutcome);
+        setGarageAuctionBox(generateGarageAuctionBox()); // Refresh for next round
+        // Немедленный сейв, чтобы reload не потерял оплаченный лот/результат.
+        if (typeof persistSoon === 'function') persistSoon(150);
       }
 
       // Учёт коллекции: любая машина, попавшая в гараж, регистрируется один раз
@@ -15813,6 +15953,7 @@
         // Закрытие окна и очистка состояния находки
         setGarageAuctionModal(false);
         setGarageAuctionResult(null);
+        if (typeof persistSoon === 'function') persistSoon(150);
         setActiveApp('garage');
         setNavHistory(prev => [...prev, 'garage']);
         setTimeout(() => setIsActionLocked(false), 500);
@@ -15823,6 +15964,10 @@
 
       const handleInstantSellToWholesale = (car) => {
         if (isInstantSelling || isInstantSellingRef.current || !car || car.isSold) return;
+        if (car.reservedDeposit) {
+          showPush('Бронь', 'Автомобиль под задатком: сдача перекупам недоступна до выкупа или отмены брони.');
+          return;
+        }
         setIsInstantSelling(true);
         isInstantSellingRef.current = true;
         car.isSold = true;
@@ -16754,6 +16899,7 @@
       const [flightTerminalOpen, setFlightTerminalOpen] = useState(false);
       const [travelBuff, setTravelBuff] = useState(null);
       const [activeTravelEvent, setActiveTravelEvent] = useState(null);
+      const travelEventSeenRef = useRef(new Set());
       const [travelArrivalSummary, setTravelArrivalSummary] = useState(null);
 
       const touchStartCoords = useRef({ x: 0, y: 0 });
@@ -16763,6 +16909,7 @@
       const playerRef = useRef(player);
       playerRef.current = player;
       const marketCarsRef = useRef(marketCars);
+      const tradeArgGuardRef = useRef({ key: null });
       marketCarsRef.current = marketCars;
       // Контекст спроса для чистых генераторов (горячие точки + вычерпанность рынка)
       window.__marketCtx = { hotSpot: player?.hotSpot || null, farm: player?.farmCity || null, day: player?.day || 1 };
@@ -17007,6 +17154,7 @@
       const [bankFilter, setBankFilter] = useState('all');
       const [paintGame, setPaintGame] = useState(null);
       const paintCursorPosRef = useRef(0);
+      const paintProbeRewardedRef = useRef(new Set());
       const paintCursorDirRef = useRef(1);
       const paintCursorAnimFrameRef = useRef(null);
       const paintCursorElRef = useRef(null);
@@ -17154,7 +17302,7 @@
       const completeEndgameGoal = (goal) => {
         if (!tryAcquireActionLock(600)) return;
         if (player.level < 10 || (player.completedEndgames || []).includes(goal.id)) return;
-        const progress = getEndgameGoalProgress(goal, player, garage);
+        const progress = getEndgameGoalProgress(goal, player, garage, branchesRef.current || branches);
         if (progress.percent < 100) {
           sfx.playBuzzer();
           showPush('Цель ещё не выполнена', 'Закройте все показатели выбранной ветки.');
@@ -17213,6 +17361,7 @@
           setPlayer(p => ({
             ...p,
             garageCapacity: newCapacity,
+            garageSlots: newCapacity,
             hasClaimedFreeGarageExpansion: true
           }));
           setBranches(prev => {
@@ -17254,6 +17403,7 @@
           ...p,
           cash: p.cash - cost,
           garageCapacity: newCapacity,
+          garageSlots: newCapacity,
           paidGarageExpansionsCount: (p.paidGarageExpansionsCount || 0) + 1
         }));
         addBankRecord('expense', 'Расширение бокса (+1 место)', cost, 'other');
@@ -17571,7 +17721,14 @@
             bankHistory: trimmedHistory,
             branches: branchesRef.current || branches || {},
             deliveries: deliveriesRef.current || deliveries || [],
-            travelState: (travelStateRef.current && travelStateRef.current.inTransit) ? travelStateRef.current : null
+            travelState: (travelStateRef.current && travelStateRef.current.inTransit) ? travelStateRef.current : null,
+            containerAuction,
+            containerReward,
+            garageAuctionBox,
+            garageAuctionStep,
+            garageAuctionResult,
+            garageAuctionDaily,
+            dailyStats
           };
 
           const nextSave = JSON.stringify(payload);
@@ -17592,13 +17749,15 @@
         } catch (e) {
           console.warn('Ошибка записи сохранения:', e);
         }
-      }, [player, settings, garage, marketCars, contracts, bankHistory, freelanceOrders, pendingScandals, branches, deliveries]);
+      }, [player, settings, garage, marketCars, contracts, bankHistory, freelanceOrders, pendingScandals, branches, deliveries, containerAuction, containerReward, garageAuctionBox, garageAuctionStep, garageAuctionResult, garageAuctionDaily, dailyStats]);
 
       // Немедленное сохранение сразу после setPlayer: playerRef обновится только после коммита рендера,
       // поэтому синхронный saveNow() записал бы устаревший снимок
+      const saveNowRef = useRef(null);
+      saveNowRef.current = saveNow;
       const persistSoon = (delay = 0) => {
         setTimeout(() => {
-          try { saveNow(); } catch (_) { }
+          try { saveNowRef.current?.(); } catch (_) { }
         }, delay);
       };
 
@@ -17636,7 +17795,7 @@
             window.cancelIdleCallback(idleId);
           }
         };
-      }, [saveNow, player, settings, garage, marketCars, contracts, bankHistory, freelanceOrders, pendingScandals, branches, deliveries]);
+      }, [saveNow, player, settings, garage, marketCars, contracts, bankHistory, freelanceOrders, pendingScandals, branches, deliveries, containerAuction, containerReward, garageAuctionBox, garageAuctionStep, garageAuctionResult, garageAuctionDaily, dailyStats]);
 
       const triggerBuyerCallForCar = (specificCar = null) => {
         if (adPausedRef.current) return;
@@ -18060,7 +18219,7 @@
           pendingRankUps = res.rankUps || [];
           return {
             ...p,
-            xp: res.xp,
+            xp: res.level >= 50 ? Math.min(res.xp, getRequiredXP(50)) : res.xp,
             level: res.level,
             skillPoints: res.sp,
             rank: res.rank,
@@ -18179,7 +18338,18 @@
 
 
       // Завершение суток (Ночной финансовый аудит «Чек перекупа»)
+      const canAdvanceDay = () => {
+        const livePlayer = playerRef.current || player;
+        if (tutorialActiveRef.current) return true;
+        if ((travelStateRef.current || travelState)?.inTransit) return false;
+        return (livePlayer?.energy || 0) <= 10;
+      };
+
       const handleNightTransition = () => {
+        if (!canAdvanceDay()) {
+          showPush('Рано спать', 'Сначала потратьте энергию на дела — день закончится, когда останется 10 ⚡ или меньше.');
+          return;
+        }
         const nowMs = Date.now();
         if (nowMs - nightTransitionLockRef.current < 1500) return;
         nightTransitionLockRef.current = nowMs;
@@ -18200,11 +18370,6 @@
 
         if (overnight.rent > 0) {
           addBankRecord('expense', `Аренда гаража (${player.garageTier || 'бокс'})`, overnight.rent, 'other');
-        }
-        const isRentDebt = (player.cash + overnight.netFlow) < 0;
-        if (isRentDebt) {
-          const debtDays = (player.rentDebtDays || 0) + 1;
-          showPush('⚠️ Задолженность по аренде', `Внимание! Накопилась задолженность за ${debtDays} дн.! Срочно пополните баланс в П-Банке.`);
         }
         if (overnight.remoteBranchesRent > 0) {
           addBankRecord('expense', 'Аренда филиалов', overnight.remoteBranchesRent, 'other');
@@ -18248,14 +18413,28 @@
 
         // Обновление состояния игрока
         const finalNetFlow = overnight.netFlow + (transitResult.cashDelta || 0) - (detailingResult.totalCost || 0);
-        setPlayer(prev => ({
-          ...prev,
-          cash: Math.max(0, prev.cash + finalNetFlow),
-          rentDebtDays: isRentDebt ? (Number(prev.rentDebtDays) || 0) + 1 : 0,
-          energy: BALANCE_CONFIG.ENERGY.BASE_MAX,
-          coffeeCountToday: 0,
-          energyDrinksToday: 0
-        }));
+        const cashAfterNight = (Number(playerRef.current?.cash ?? player.cash) || 0) + finalNetFlow;
+        const nightShortfall = Math.max(0, -cashAfterNight);
+        if (nightShortfall > 0) {
+          showPush(
+            '⚠️ Ночная задолженность',
+            `Расходы превысили баланс на ${nightShortfall.toLocaleString()} ₽. Сумма добавлена в долг — погасите её в П-Банке.`
+          );
+        }
+        setPlayer(prev => {
+          const prevCash = Number(prev.cash) || 0;
+          const cashAfter = prevCash + finalNetFlow;
+          const shortfall = Math.max(0, -cashAfter);
+          return {
+            ...prev,
+            cash: Math.max(0, cashAfter),
+            debt: (Number(prev.debt) || 0) + shortfall,
+            rentDebtDays: shortfall > 0 ? (Number(prev.rentDebtDays) || 0) + 1 : 0,
+            energy: BALANCE_CONFIG.ENERGY.BASE_MAX,
+            coffeeCountToday: 0,
+            energyDrinksToday: 0
+          };
+        });
 
         // 1. Обновление гаража (разгрузка прибывших авто, повреждения ЛКП, ночной детейлинг и переоценка)
         const syncedGarage = detailingResult.updatedGarage.map(car => {
@@ -18374,7 +18553,7 @@
                 expiresDay: nextDayVal + 2
               };
               const hsCopy = hotSpot;
-              setTimeout(() => showPush('🔥 Горячая точка!', `В городе ${hsCopy.cityName} ажиот: спрос +${hsCopy.bonusPct}% (${tierLabels[hsCopy.tier]}). Привозите — разберут быстро!`), 600);
+              setTimeout(() => showPush('🔥 Горячая точка!', `В городе ${hsCopy.cityName} ажиотаж: покупатели активнее на ${hsCopy.bonusPct}% (${tierLabels[hsCopy.tier]}). Привозите — звонки пойдут быстрее!`), 600);
             }
           }
 
@@ -18443,10 +18622,7 @@
         // 2.7. Списание аренды СВХ в порту (3 000 ₽ / день за каждое авто на складе)
         if (player.svhStorage && player.svhStorage.length > 0) {
           const svhDailyCost = player.svhStorage.length * 3000;
-          setPlayer(p => ({
-            ...p,
-            cash: Math.max(0, p.cash - svhDailyCost)
-          }));
+          setPlayer(p => chargeCashOrDebt(p, svhDailyCost));
           addBankRecord('expense', `Аренда СВХ в порту (${player.svhStorage.length} авто)`, svhDailyCost, 'other');
           showPush('📦 Аренда СВХ в порту', `Списано -${svhDailyCost.toLocaleString()} ₽ за хранение ${player.svhStorage.length} авто в порту.`);
         }
@@ -18597,8 +18773,7 @@
               }
 
           setPlayer(p => ({
-            ...p,
-            cash: Math.max(0, p.cash - fine),
+            ...chargeCashOrDebt(p, fine),
             rep: Math.max(1.0, p.rep - repDrop)
           }));
           addBankRecord('expense', `Штраф / претензия: ${scandal.carName}`, fine, 'other');
@@ -19184,6 +19359,10 @@
           return;
         }
         const currentTier = player.equipment?.[lineKey] || 0;
+        if (targetTier <= currentTier) {
+          showPush('Уже установлено', 'Нельзя купить тот же или более низкий тир оборудования — выберите следующий уровень.');
+          return;
+        }
         const currentPrice = currentTier > 0 ? (EQUIP_PRICES[lineKey]?.[currentTier] || 0) : 0;
         const tradeInCredit = Math.round(currentPrice * 0.5);
         const finalCost = Math.max(0, cost - tradeInCredit);
@@ -19429,8 +19608,12 @@
           }
         } else if (tier === 3) {
           if (findings.vinCut) {
-            if (caseData.isTowerCut) verifiedDefects.push('vin_mismatch');
-            else falseAccusations.push('Врезка стакана');
+            if (caseData.isTowerCut) {
+              verifiedDefects.push('vin_mismatch');
+              checkAchievements('gibdd_tears');
+            } else {
+              falseAccusations.push('Врезка стакана');
+            }
           }
           if (findings.engineSwap) {
             if (caseData.isEngineSwapped) verifiedDefects.push('engine_swap');
@@ -19512,6 +19695,8 @@
             // «Коршун» — премиальный прибор: замер мгновенный, без калибровки бегунком
             const ownedGaugeTier = player?.equipment?.gaugeTier || 0;
             if (ownedGaugeTier >= 2) {
+              const rewardKey = `${activeCar.id}:${zoneKey}`;
+              const alreadyProbed = Boolean(activeCar?.probedParts?.[zoneKey]) || paintProbeRewardedRef.current.has(rewardKey);
               const actualVal = getPaintThickness(activeCar, zoneKey) ?? (110 + Math.floor(Math.random() * 20));
               const isCut = actualVal > 1000;
               const isPutty = actualVal > 400;
@@ -19530,6 +19715,7 @@
                 const proofs = { ...(c.probedProofs || {}), [zoneKey]: true };
                 const defects = [...(c.knownDefects || [])];
                 if ((isCut || isPutty || isPainted) && !defects.includes(zoneKey)) defects.push(zoneKey);
+                if (isCut && !defects.includes('cut')) defects.push('cut');
                 if ((zoneKey === 'pillar_l' || zoneKey === 'pillar_r') && (c.hidden?.hasFoamInSills || c.hidden?.hasHiddenFoam) && !defects.includes('hidden_foam')) {
                   defects.push('hidden_foam');
                   showPush('УЗ-Дефектоскоп!', '⚠️ «Коршун» выявил скрытую монтажную пену в порогах!');
@@ -19538,7 +19724,10 @@
                 if (defects.length >= 2 && typeof checkAchievements === 'function') checkAchievements('detective', defects.length);
                 return { ...c, probedParts: probed, probedProofs: proofs, knownDefects: defects };
               });
-              addXP(15);
+              if (!alreadyProbed) {
+                paintProbeRewardedRef.current.add(rewardKey);
+                addXP(25);
+              }
               if (tutorialActive && (tutorialStep === 'STEP_3_PROBE' || tutorialStep === 'STEP_3_INSPECT' || tutorialStep === 3 || tutorialStep === 'sto_probe')) {
                 setTutorialStep('STEP_3_GOTO_CHAT');
               }
@@ -19575,7 +19764,9 @@
               direction: 1,
               target,
               zoneWidth,
-              step
+              step,
+              isRepeatProbe: Boolean(activeCar?.probedParts?.[zoneKey])
+                || paintProbeRewardedRef.current.has(`${activeCar?.id}:${zoneKey}`)
             });
           });
         } catch (err) {
@@ -19725,6 +19916,7 @@
             if (isDefect && !defects.includes(zoneKey)) {
               defects.push(zoneKey);
             }
+            if (isCut && !defects.includes('cut')) defects.push('cut');
             // Свежий чистый вердикт снимает старую ошибку осмотра, чтобы не висел фантом
             if (!isDefect) {
               const staleIdx = defects.indexOf(zoneKey);
@@ -19745,7 +19937,7 @@
           });
 
           // Последствия промаха «на глаз»: усталость глаз и нервы продавца
-          if (organolepticMiss && !tutorialActiveRef.current) {
+          if (organolepticMiss && !tutorialActiveRef.current && !paintGame.isRepeatProbe) {
             const extraEnergy = Math.random() < 0.5 ? 1 : 2;
             setPlayer(p => ({ ...p, energy: Math.max(0, (p.energy || 0) - extraEnergy) }));
             showPush('👁️ Глаза замылились', `Долго присматривался к детали — глаза устали (−${extraEnergy} ⚡).`);
@@ -19766,14 +19958,20 @@
             showPush('👁️ Глаз-алмаз', `Промах не помешал: дефект на «${zoneLabel}» всё равно замечен (навык ${eyeLevel}/5).`);
           }
           if (isHit) {
-            addXP(hasGauge ? 25 : 15);
+            if (!paintGame.isRepeatProbe) {
+              paintProbeRewardedRef.current.add(`${activeCar.id}:${paintGame.zoneKey}`);
+              addXP(hasGauge ? 25 : 15);
+            }
             if (hasGauge) {
               showPush('🎯 ТОЧНЫЙ ЗАМЕР!', `Деталь «${zoneLabel}» замерена в яблочко! Получен 100% пруф для торга.`);
             } else {
               showPush('👁️ ВНИМАТЕЛЬНЫЙ ВЗГЛЯД!', `Деталь «${zoneLabel}» внимательно осмотрена на глаз.`);
             }
           } else {
-            addXP(5);
+            if (!paintGame.isRepeatProbe) {
+              paintProbeRewardedRef.current.add(`${activeCar.id}:${paintGame.zoneKey}`);
+              addXP(5);
+            }
             if (hasGauge) {
               showPush('⚠️ Погрешность замера', `Показание «${zoneLabel}» зафиксировано с погрешностью.`);
             }
@@ -20573,7 +20771,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + cost }));
           addBankRecord('expense', `Капремонт ЦПГ (гильзовка блока): ${car.fullName}`, cost, 'repair');
           addXP(60);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           setGarage(prev => prev.map(c => {
@@ -20630,7 +20828,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + cost }));
           addBankRecord('expense', `Капремонт ГБЦ (замена прокладки / шлифовка плоскости): ${car.fullName}`, cost, 'repair');
           addXP(50);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           setGarage(prev => prev.map(c => {
@@ -20692,7 +20890,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + cost }));
           addBankRecord('expense', `Ремонт ГБЦ (притирка и регулировка клапанов): ${car.fullName}`, cost, 'repair');
           addXP(45);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           setGarage(prev => prev.map(c => {
@@ -20751,7 +20949,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + cost }));
           addBankRecord('expense', `Ремонт КШМ (замена шатунных вкладышей): ${car.fullName}`, cost, 'repair');
           addXP(50);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           setGarage(prev => prev.map(c => {
@@ -20816,7 +21014,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + cost }));
           addBankRecord('expense', `${isChain ? 'Замена цепи ГРМ' : 'Замена подшипника навесного'}: ${car.fullName}`, cost, 'repair');
           addXP(55);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           setGarage(prev => prev.map(c => {
@@ -20888,7 +21086,7 @@
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + totalCost }));
           addBankRecord('expense', `Кузовной ремонт (${partsToFix.length} дет.): ${car.fullName}`, totalCost, 'repair');
           addXP(40 + partsToFix.length * 10);
-          if (car.fromAuction || car.isAuctionCar) checkAchievements('auction_restorer');
+          if (isAuctionRestorationCar(car)) checkAchievements('auction_restorer');
           sfx.playCash();
 
           const cleanProbed = { ...(car.probedParts || {}) };
@@ -21283,7 +21481,8 @@
             if (!strippedList.includes(itemKey)) strippedList.push(itemKey);
 
             if (!newMods.hasSub && !newMods.hasWheels && !newMods.hasCoolPlate) {
-              checkAchievements('stripped_car');
+              const strippedAll = ['sub', 'wheels', 'plate'].every(key => strippedList.includes(key));
+              if (strippedAll) checkAchievements('stripped_car');
             }
 
             const updated = {
@@ -21308,7 +21507,7 @@
         if (!actionCheck.allowed) { showPush('Недоступно', actionCheck.reason); return; }
         const hasLaunchPro = (player.equipment?.obdTier || 0) >= 3;
         if (!hasLaunchPro) {
-          showPush('Нет оборудования!', '🔒 Требуется сканер LAUNCH X431 PROS (Купите в «Оснащение и цех» за 250 000 ₽).');
+          showPush('Нет оборудования!', '🔒 Требуется сканер LAUNCH X431 PROS (Купите в «Оснащение и цех» за 300 000 ₽).');
           return;
         }
 
@@ -21322,6 +21521,28 @@
           showPush('Уже выполнено', 'ЭБУ этого автомобиля уже адаптирован и закодирован.');
           return;
         }
+        const codingEnergy = BALANCE_CONFIG.getActionEnergyCost('PRO_CODING', player.mastery);
+        if ((player.energy || 0) < codingEnergy) {
+          if (sfx?.playBuzzer) sfx.playBuzzer();
+          setExhaustionModal({
+            isOpen: true,
+            requiredEnergy: codingEnergy,
+            actionName: BALANCE_CONFIG.ACTIONS.PRO_CODING.label
+          });
+          return;
+        }
+        setPlayer(p => ({ ...p, energy: Math.max(0, (p.energy || 0) - codingEnergy) }));
+        if (codingEnergy > 0) {
+          setEnergyLossEffect({ cost: codingEnergy, timestamp: Date.now() });
+          logEnergyTransaction({
+            type: 'expense',
+            category: 'repair',
+            actionName: 'Кодирование блоков Launch PROS',
+            target: targetCar.fullName,
+            amount: codingEnergy
+          });
+        }
+        setDailyStats(prev => ({ ...prev, energySpent: prev.energySpent + codingEnergy }));
         sfx.playAiChime();
         const itLevel = Math.max(0, Math.min(5, Number(player.perks?.it_diagnostic) || 0));
         setGarage(prev => prev.map(c => {
@@ -21330,7 +21551,7 @@
               ...c,
               isCodedExtra: true,
               hasProCertificate: true,
-              prosItBoost: 1 + itLevel * 0.15
+              prosItBoost: 1 + itLevel * 0.03
             };
             return syncCarPriceAfterRepair(updated, player.level);
           }
@@ -21500,7 +21721,7 @@
         const baseFee = BALANCE_CONFIG?.CARRIER?.BASE_FEE || 7000;
         const kmRate = BALANCE_CONFIG?.CARRIER?.KM_RATE || 18;
         const valueRate = BALANCE_CONFIG?.CARRIER?.VALUE_RATE || 0.0025;
-        const insuranceRate = BALANCE_CONFIG?.CARRIER?.INSURANCE_RATE || 0.015;
+        const insuranceRate = BALANCE_CONFIG?.CARRIER?.INSURANCE_RATE || 0.0015;
         const logisticsFee = Math.round(carVal * valueRate);
         const kaskoFee = Math.round(carVal * insuranceRate);
         const kmFee = Math.round(distanceKm * kmRate);
@@ -21645,7 +21866,7 @@
                         <span>Страхование рейса (КАСКО):</span>
                       </span>
                       <span className="text-[10px] font-mono text-emerald-400 font-bold">
-                        1.5% • +{kaskoFee.toLocaleString()} ₽
+                        0.15% • +{kaskoFee.toLocaleString()} ₽
                       </span>
                     </label>
 
@@ -21731,7 +21952,7 @@
                           <div className="flex justify-between text-emerald-400 font-bold pt-0.5">
                             <span className="flex items-center gap-1">
                               <i className="fa-solid fa-shield-halved text-[10px]"></i>
-                              <span>КАСКО рейса (1.5%):</span>
+                              <span>КАСКО рейса (0.15%):</span>
                             </span>
                             <span className="font-mono">+{kaskoFee.toLocaleString()} ₽</span>
                           </div>
@@ -21756,6 +21977,12 @@
                         <div className="text-[10px] text-emerald-400 font-bold flex items-center gap-1.5 pt-1">
                           <i className="fa-solid fa-boxes-stacked"></i>
                           <span>Пакетная скидка −20%: по маршруту уже едет ваш автовоз</span>
+                        </div>
+                      )}
+                      {carVal > 0 && quote.cost > carVal * 0.25 && (
+                        <div className="text-[10px] text-rose-400 font-bold flex items-start gap-1.5 pt-1">
+                          <i className="fa-solid fa-triangle-exclamation shrink-0 mt-0.5"></i>
+                          <span>Доставка стоит {Math.round((quote.cost / carVal) * 100)}% от цены авто — это заметно дороже 25%. Возможно, машину выгоднее продать здесь.</span>
                         </div>
                       )}
                     </div>
@@ -22052,11 +22279,12 @@
       const confirmScrapCar = () => {
         const car = scrapTargetCar;
         if (!car) return;
-        const scrapPrice = Math.max(8000, Math.round(car.currentValue * 0.30));
-
         if (car.reservedDeposit) {
-          setPlayer(p => ({ ...p, rep: Math.max(1.0, p.rep - 0.8) }));
+          setScrapTargetCar(null);
+          showPush('Бронь', 'Автомобиль под задатком нельзя сдать на разборку: сначала выкупите бронь или отмените её.');
+          return;
         }
+        const scrapPrice = Math.max(8000, Math.round(car.currentValue * 0.30));
 
         sfx.playCash();
         setPlayer(p => ({
@@ -22288,8 +22516,9 @@
           }
         } else if (actionType === 'offer_test_drive') {
           const isNsk = player.currentCity === 'Новосибирск' || player.homeCity === 'Новосибирск';
-          const isOldSUV = (car.bodyType === 'suv' || car.category === 'suv' || (car.fullName || '').toLowerCase().includes('дизель') || (car.fullName || '').toLowerCase().includes('крузак') || (car.fullName || '').toLowerCase().includes('patrol') || (car.fullName || '').toLowerCase().includes('pajero') || (car.fullName || '').toLowerCase().includes('uaz')) && (car.year <= 2012);
-          if (isNsk && isOldSUV) {
+          const isWinter = String(player.season || '').includes('Зима');
+          const isOldSUV = (car.bodyType === 'suv' || car.bodyType === 'Внедорожник' || car.bodyType === 'Кроссовер' || car.category === 'suv' || (car.fullName || '').toLowerCase().includes('дизель') || (car.fullName || '').toLowerCase().includes('крузак') || (car.fullName || '').toLowerCase().includes('patrol') || (car.fullName || '').toLowerCase().includes('pajero') || (car.fullName || '').toLowerCase().includes('uaz')) && (car.year <= 2012);
+          if (isNsk && isOldSUV && isWinter) {
             checkAchievements('cold_start_king');
           }
           if (buyer.type === 'young' || buyer.type === 'clean' || buyer.type === 'family') {
@@ -22519,7 +22748,7 @@
           if (!b) return prev;
           const nextVal = !b.autoDetailing;
           const msg = nextVal
-            ? `Авто-детейлинг включён в г. ${b.cityName} (20 000 ₽ по факту работы)`
+            ? `Авто-детейлинг включён в г. ${b.cityName} (1,5% от стоимости, от 20 000 ₽ до скидки цеха)`
             : `Авто-детейлинг отключён в г. ${b.cityName}`;
           showToast(nextVal ? 'Детейлинг включён' : 'Детейлинг отключён', msg, nextVal ? 'success' : 'info');
           return {
@@ -22552,6 +22781,20 @@
       };
 
       const triggerRoadEvent = (mode, targetCity, focusCarId) => {
+        // Один дорожный эффект на маршрут в игровой день.
+        const eventPlayer = playerRef.current || player;
+        const eventOrigin = eventPlayer?.currentCity || 'Москва';
+        const eventKey = `${Number(eventPlayer?.day) || 1}|${eventOrigin}|${targetCity}`;
+        const savedEventKeys = Array.isArray(eventPlayer?.travelEventKeys) ? eventPlayer.travelEventKeys : [];
+        if (savedEventKeys.includes(eventKey) || travelEventSeenRef.current.has(eventKey)) {
+          return;
+        }
+        travelEventSeenRef.current.add(eventKey);
+        setPlayer(p => ({
+          ...p,
+          travelEventKeys: [...(Array.isArray(p.travelEventKeys) ? p.travelEventKeys : []), eventKey].slice(-100)
+        }));
+
         if (mode === 'poputka') {
           const roll = Math.random();
           if (roll < 0.35) {
@@ -22597,7 +22840,7 @@
               text: 'Сотрудники ДПС остановили попутку за превышение скорости и просроченную страховку. Чтобы не куковать на обочине, пассажиры скинулись водителю на штраф и бензин (-1 500 ₽).',
               actionLabel: 'Скинуться на штраф (-1 500 ₽)',
               onAction: () => {
-                setPlayer(p => ({ ...p, cash: Math.max(0, p.cash - 1500) }));
+                setPlayer(p => chargeCashOrDebt(p, 1500));
                 addBankRecord('expense', 'Засада ДПС на трассе (штраф и бензин)', 1500, 'tickets');
                 sfx.playTap?.();
                 showPush('Оплата штрафа', 'Списано 1 500 ₽ через П-Банк.');
@@ -22857,6 +23100,10 @@
         }
         const cityObj = CITIES_DB.find(c => c.name === targetCityName);
         if (!cityObj) return;
+        if ((player.level || 1) < (cityObj.minLvl || 1)) {
+          showPush('Город закрыт', `Для поездки в г. ${cityObj.name} нужен ${cityObj.minLvl} уровень.`);
+          return;
+        }
 
         const maxAllowedDist = getMaxTravelDistByLevel(player.level);
         const dist = getDistance(player.currentCity, cityObj.name);
@@ -23014,6 +23261,13 @@
           return;
         }
         const cost = (city.id && BALANCE_CONFIG.BRANCHES?.COSTS?.[city.id]) || BALANCE_CONFIG.BRANCHES?.DEFAULT_COST || 150000;
+        const livePlayer = playerRef.current || player;
+        const distanceKm = getDistance(livePlayer?.currentCity || 'Москва', city.name);
+        const maxDistanceKm = getMaxTravelDistByLevel(livePlayer?.level || 1);
+        if (distanceKm > maxDistanceKm) {
+          showPush('Филиал далеко', `Ваш уровень (${livePlayer?.level || 1}) позволяет открывать филиалы до ${maxDistanceKm} км. До г. ${city.name} — ${distanceKm} км.`);
+          return;
+        }
         const currentCash = playerRef.current?.cash ?? player.cash;
         if (currentCash < cost) {
           showPush('Недостаточно средств', `Для аренды бокса в г. ${city.name} требуется ${cost.toLocaleString()} ₽.`);
@@ -23116,7 +23370,7 @@
       const sortedCitiesForTravel = useMemo(() => {
         return CITIES_DB.filter(c => c.name !== player.currentCity).map(city => {
           const dist = getDistance(player.currentCity, city.name);
-          const isLocked = dist > getMaxTravelDistByLevel(player.level);
+          const isLocked = dist > getMaxTravelDistByLevel(player.level) || (player.level || 1) < (city.minLvl || 1);
           const logDiscount = Math.max(0.40, 1 - ((player.perks.logistics || 0) * 0.10));
           const hasFlight = dist >= 200;
           const planeCost = hasFlight ? Math.max(1500, Math.round((5000 + dist * 4.8) * logDiscount)) : 0;
@@ -23176,6 +23430,11 @@
 
       const sendChatMessage = (text, defectArgKey = null) => {
         if (!text || !activeCar || activeCar.isBlocked) return;
+        if (defectArgKey) {
+          const alreadyUsed = (activeCar.usedDefectArgs || []).includes(defectArgKey);
+          if (alreadyUsed || tradeArgGuardRef.current.key === defectArgKey) return;
+          tradeArgGuardRef.current.key = defectArgKey;
+        }
 
         sfx.playTap();
 
@@ -23195,20 +23454,23 @@
           const livePlayer = playerRef.current || player;
           const liveCar = marketCarsRef.current?.find(c => c.id === activeCar.id) || activeCar;
           const psychBonus = Math.floor((livePlayer.perks?.psychologist || 0) / 2) + ((livePlayer.perks?.psychologist || 0) >= 5 ? 1 : 0);
-          let newPatience = (liveCar.patience !== undefined ? liveCar.patience : ((liveCar.seller?.maxPatience || 5) + psychBonus));
-          if (!liveCar.chatMessages || liveCar.chatMessages.length <= 1) {
+          const patienceBonusApplied = Boolean(liveCar.patienceBonusApplied);
+          let newPatience = (liveCar.patience !== undefined ? liveCar.patience : (liveCar.seller?.maxPatience || 5));
+          if (!patienceBonusApplied) {
             newPatience += psychBonus;
-          }
-          if (travelBuff?.type === 'fresh_look' && (!liveCar.chatMessages || liveCar.chatMessages.length <= 1)) {
-            newPatience += 1;
+            if (travelBuff?.type === 'fresh_look') newPatience += 1;
           }
           let reply = '';
           let isRefusal = false;
+          const priceBeforeReply = roundPrice(liveCar.agreedPrice || liveCar.askingPrice);
           let updatedAgreedPrice = roundPrice(liveCar.agreedPrice || liveCar.askingPrice);
 
           const baseAsking = liveCar.askingPrice || 50000;
           const arch = liveCar.seller || { minFloorPct: 0.88, stubbornness: 50 };
-          const absoluteFloor = liveCar.absoluteFloor || Math.round((baseAsking * Math.max(0.68, (arch.minFloorPct || 0.88) - 0.12)) / 500) * 500;
+          const absoluteFloor = Math.max(
+            roundPrice(baseAsking * 0.70),
+            liveCar.absoluteFloor || Math.round((baseAsking * Math.max(0.70, (arch.minFloorPct || 0.88) - 0.12)) / 500) * 500
+          );
 
           let currentFloor = Math.max(
             absoluteFloor,
@@ -23237,20 +23499,26 @@
 
           if (activeCar?.id === 'car_tutorial_cheburek') {
             if (tutorialStep === 'STEP_4_ARGUMENT') {
-              updatedAgreedPrice = 55000;
-              reply = '«Ох, сынок... Заметил всё-таки шпаклю на заднем крыле! Было дело, у деда в гараже ворота задел. Ладно, уступлю до 55 000 ₽!»';
-              setTutorialStep('STEP_4_BARGAIN');
+              if (!defectArgKey) {
+                reply = '«Ты сначала дефект покажи, а потом цену проси! Открой аргументы по дефектам и нажми на кузовной косяк.»';
+              } else {
+                updatedAgreedPrice = 55000;
+                reply = '«Ох, сынок... Заметил всё-таки шпаклю на заднем крыле! Было дело, у деда в гараже ворота задел. Ладно, уступлю до 55 000 ₽!»';
+                setTutorialStep('STEP_4_BARGAIN');
+              }
+            } else if (tutorialStep === 'STEP_4_BARGAIN') {
+              updatedAgreedPrice = 49000;
+              reply = 'Ладно, внучок, убедил! Дед Иван не жадный. За 49 000 ₽ по рукам, забирай ласточку!';
+              setTutorialStep('STEP_4_BUY');
             } else {
               updatedAgreedPrice = 49000;
               reply = 'Ладно, внучок, убедил! Дед Иван не жадный. За 49 000 ₽ по рукам, забирай ласточку!';
-              if (tutorialStep === 'STEP_4_BARGAIN') {
-                setTutorialStep('STEP_4_BUY');
-              }
             }
           } else if (isDealAgree) {
-            reply = `Договорились! Финальная цена: ${updatedAgreedPrice.toLocaleString()} ₽. Оформляем ДКП! Жмите кнопку «Купить» вверху.`;
+            reply = `Договорились! Финальная цена: ${updatedAgreedPrice.toLocaleString()} ₽. Оформляем ДКП! Жмите кнопку «Купить».`;
           } else if (defectArgKey && isAtFloor) {
             isRefusal = true;
+            newPatience -= 1;
             reply = `Я вижу этот дефект, но с учётом всех косяков цена уже на самом дне (${updatedAgreedPrice.toLocaleString()} ₽). Дешевле не уступлю, извините!`;
           } else if (defectArgKey) {
             const defectGroup = typeof buildBargainArgumentGroups === 'function'
@@ -23277,7 +23545,7 @@
                 reply = `Распил или врезка — это уже не косметика, а криминал по кузову. Скину ${discountAmount.toLocaleString()} ₽, но забирать только с оформлением. Цена: ${updatedAgreedPrice.toLocaleString()} ₽.`;
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По распилу скинул максимально до ${flexibleFloor.toLocaleString()} ₽ — дальше уже некуда.`;
               } else {
                 newPatience -= 1;
@@ -23310,7 +23578,7 @@
                 }
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По юридической части скинул максимально до ${flexibleFloor.toLocaleString()} ₽, дальше уже совсем в минус!`;
               } else {
                 newPatience -= 1;
@@ -23349,7 +23617,7 @@
                 }
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `Понимаю, что ремонт агрегатов влетит в копеечку. Скину максимально до ${flexibleFloor.toLocaleString()} ₽!`;
               } else {
                 newPatience -= 1;
@@ -23368,7 +23636,7 @@
                 reply = `Неужели в блоках реальный пробег сохранился? Ладно, поймал... Скину ${discountAmount.toLocaleString()} ₽ за скрутку! Забирай за ${updatedAgreedPrice.toLocaleString()} ₽.`;
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `За скрутку скинул до самого пола: ${flexibleFloor.toLocaleString()} ₽! Больше не скину.`;
               } else {
                 newPatience -= 1;
@@ -23387,7 +23655,7 @@
                 reply = `Раскусил всё-таки пену в порогах под антигравием... Скину ${discountAmount.toLocaleString()} ₽ на переварку железа! Забирай за ${updatedAgreedPrice.toLocaleString()} ₽.`;
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `Пороги переварите в любом гараже, скинул край до ${flexibleFloor.toLocaleString()} ₽.`;
               } else {
                 newPatience -= 1;
@@ -23405,7 +23673,7 @@
                 reply = `По мелочам (салон, обвес, ходовая) согласен: ${defectGroup ? defectGroup.detail : 'есть замечания'}. Скину ${discountAmount.toLocaleString()} ₽. Забирай за ${updatedAgreedPrice.toLocaleString()} ₽.`;
               } else if (updatedAgreedPrice > flexibleFloor) {
                 updatedAgreedPrice = roundPrice(flexibleFloor);
-                currentFloor = flexibleFloor;
+                // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По мелочам скинул максимум до ${flexibleFloor.toLocaleString()} ₽.`;
               } else {
                 newPatience -= 1;
@@ -23528,7 +23796,7 @@
           }
 
           let isBlockedNow = false;
-          if (newPatience <= 0 && !isDealAgree && !defectArgKey) {
+          if (newPatience <= 0 && !isDealAgree) {
             isBlockedNow = true;
             reply = `Всё, разговор окончен! В ЧС! 🚫`;
             setSellerPresence('Заблокирован 🚫');
@@ -23545,6 +23813,7 @@
           }
 
           const updatedMsgs = [...newMsgs, { sender: 'seller', text: reply, time: `${player.hour}:${String(player.minute).padStart(2, '0')}` }];
+          const shouldRefundArg = Boolean(defectArgKey) && updatedAgreedPrice >= priceBeforeReply;
           setMarketCars(prev => prev.map(c => c.id === activeCar.id ? {
             ...c,
             chatMessages: updatedMsgs,
@@ -23552,8 +23821,13 @@
             currentFloor: currentFloor,
             appointment: c.appointment ? { ...c.appointment, agreedPrice: updatedAgreedPrice } : null,
             patience: newPatience,
-            isBlocked: isBlockedNow
+            patienceBonusApplied: true,
+            isBlocked: isBlockedNow,
+            usedDefectArgs: shouldRefundArg
+              ? (c.usedDefectArgs || []).filter(key => !usedAdd.includes(key))
+              : c.usedDefectArgs
           } : c));
+          tradeArgGuardRef.current.key = null;
         }, 800);
       };
 
@@ -23741,7 +24015,7 @@
           if (isUncovered) {
             sfx.playBuzzer();
             const basePen = buyer.type === 'pro' ? 0.8 : (buyer.type === 'reseller' ? 0.6 : 0.45);
-            const penalty = Math.max(0.1, basePen - (player.perks.shield || 0) * 0.12);
+            const penalty = Math.max(0.1, basePen);
             setPlayer(p => ({ ...p, rep: Math.max(1.0, p.rep - penalty) }));
             showPush('❌ ОБМАН ВСКРЫТ!', `${checkName} Репутация: -${penalty.toFixed(1)}`);
             setIncomingCall(null);
@@ -23860,8 +24134,8 @@
           showPush('🎁 Ништяк продан!', `${car.easterEgg.title} принес +${eggBonus.toLocaleString()} ₽!`);
         }
         addXP((DEAL_XP_BY_TIER[car.tier] || 40)
-          + Math.round((Number(finalPrice) || 0) / 25000)
-          + Math.round(Math.max(0, Number(calculatedProfit) || 0) / 1500)
+          + Math.min(60, Math.round((Number(finalPrice) || 0) / 25000))
+          + Math.min(150, Math.round(Math.max(0, Number(calculatedProfit) || 0) / 1500))
           + (analysis.pct >= 20 ? 10 : 0));
         targetCar.isSold = true;
         setDeliveries(prev => prev.filter(d => d.carId !== targetCarId));
@@ -24018,7 +24292,19 @@
           showPush('Уже в блеске', 'Автомобиль уже прошел детейлинг-полировку кузова!');
           return;
         }
-        const detailingPrice = 2500;
+        const carValue = Math.max(10000,
+          Number(car.currentValue) ||
+          Number(car.marketValue) ||
+          Number(car.buyPrice) ||
+          50000
+        );
+        // Детейлинг — процент от стоимости, а не фикс 2 500 ₽ на любую машину.
+        const garageTier = player?.equipment?.garageTier || 0;
+        const garageDetailingDiscount = garageTier === 1 ? 0.75 : (garageTier >= 2 ? 0.50 : 1);
+        const detailingPrice = Math.max(
+          roundPrice(2500 * garageDetailingDiscount),
+          roundPrice(Math.round(carValue * 0.015) * garageDetailingDiscount)
+        );
         if (player.cash < detailingPrice) {
           showPush('Недостаточно денег', `На детейлинг требуется ${detailingPrice.toLocaleString()} ₽.`);
           return;
@@ -24038,7 +24324,7 @@
           }));
           addBankRecord('expense', `Детейлинг и полировка: ${car.fullName}`, detailingPrice, 'repair');
           setDailyStats(prev => ({ ...prev, repairCosts: prev.repairCosts + detailingPrice }));
-          showPush('✨ Детейлинг завершен!', `${car.fullName} отполирован до зеркального блеска (+6% к оценке)!`);
+          showPush('✨ Детейлинг завершен!', `${car.fullName} отполирован до зеркального блеска (+3% к оценке)!`);
         });
       };
 
@@ -24158,15 +24444,23 @@
           showPush('Недостаточно средств', `Переобучение у наставника стоит ${resetCost.toLocaleString()} ₽.`);
           return;
         }
+        const starterPerkAllocated = (
+          (Number(player.perks?.mechanic) || 0) > 0 ||
+          (Number(player.perks?.psychologist) || 0) > 0 ||
+          (Number(player.perks?.it_diagnostic) || 0) > 0 ||
+          (Number(player.perks?.bargain) || 0) > 0 ||
+          (Number(player.perks?.eye) || 0) > 0
+        ) ? 1 : 0;
+        const refundSP = Math.max(0, spent - starterPerkAllocated);
         sfx.playCash();
         setPlayer(p => ({
           ...p,
           cash: p.cash - resetCost,
-          skillPoints: (p.skillPoints || 0) + getSpentSkillPoints(p.perks || {}),
+          skillPoints: (p.skillPoints || 0) + refundSP,
           perks: Object.fromEntries(Object.keys(p.perks || {}).map(key => [key, 0]))
         }));
         addBankRecord('expense', 'Переобучение навыков (сброс перков)', resetCost, 'other');
-        showPush('Навыки сброшены!', `Возвращено ${spent} очк. навыков за ${resetCost.toLocaleString()} ₽. Распределите их заново.`);
+        showPush('Навыки сброшены!', `Возвращено ${refundSP} очк. навыков за ${resetCost.toLocaleString()} ₽. Распределите их заново.`);
       };
 
       const currentTheme = settings.theme === 'neon' ? 'theme-neon bg-[#07111f] border-pink-500/40 text-pink-50' :
@@ -24290,6 +24584,10 @@
       };
 
       const toggleDeveloperMode = () => {
+        if (!DEV_PANEL_ENABLED) {
+          showPush('Dev-панель недоступна', 'В релизной сборке режим разработчика отключён.');
+          return;
+        }
         if (settings.developerMode) {
           setSettings(prev => ({ ...prev, developerMode: false }));
           setDeveloperAuth({ open: false, pin: '', error: false });
@@ -24299,6 +24597,11 @@
       };
 
       const authorizeDeveloperMode = () => {
+        if (!DEV_PANEL_ENABLED) {
+          setDeveloperAuth({ open: false, pin: '', error: false });
+          showPush('Dev-панель недоступна', 'В релизной сборке режим разработчика отключён.');
+          return;
+        }
         if (hashPin(developerAuth.pin.trim()) !== '8f9cf389') {
           setDeveloperAuth(prev => ({ ...prev, error: true }));
           return;
@@ -26881,7 +27184,7 @@
               const availableSkillPoints = player?.skillPoints || 0;
               const availableFreelanceOrders = freelanceOrders ? freelanceOrders.filter(o => o.status === 'pending') : [];
               const todayBarnCount = garageAuctionDaily?.day === player.day ? (garageAuctionDaily.count || 0) : 0;
-              const canOpenBarnToday = (player.level || 1) >= 5 && todayBarnCount < 2;
+              const canOpenBarnToday = (player.level || 1) >= 5 && todayBarnCount < 1;
               const isContainerCooldownActive = player.day < (player.containerCooldownUntilDay || 0);
               const isContainerShipArrived = (player.level || 1) >= 12 && containerAuction?.eventActive && (containerAuction.playerOpenedCount || 0) < 2 && !isContainerCooldownActive;
               const freelanceCount = (availableFreelanceOrders?.length || 0) + (canOpenBarnToday ? 1 : 0) + (isContainerShipArrived ? 1 : 0);
@@ -26997,12 +27300,12 @@
                             <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-slate-400">
                               <span className="text-amber-400 font-black text-xs">УР. {player.level || 1}</span>
                               <span className="text-slate-600 hidden sm:inline">•</span>
-                              <span className="text-slate-300 font-normal text-[9px] hidden sm:inline">{(player.xp || 0).toLocaleString()}&nbsp;/&nbsp;{(getRequiredXP(player.level || 1) || 1000).toLocaleString()}</span>
+                              <span className="text-slate-300 font-normal text-[9px] hidden sm:inline">{player.level >= 50 ? 'МАКС' : <>{(player.xp || 0).toLocaleString()}&nbsp;/&nbsp;{(getRequiredXP(player.level || 1) || 1000).toLocaleString()}</>}</span>
                             </div>
                             <div className="w-16 sm:w-20 bg-slate-950/90 h-1.5 rounded-full overflow-hidden mt-0.5 border border-slate-800 p-0.5">
                               <div
                                 className="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
-                                style={{ width: `${Math.min(100, ((player.xp || 0) / (getRequiredXP(player.level || 1) || 1)) * 100)}%` }}
+                                style={{ width: `${player.level >= 50 ? 100 : Math.min(100, ((player.xp || 0) / (getRequiredXP(player.level || 1) || 1)) * 100)}%` }}
                               />
                             </div>
                           </div>
@@ -27137,13 +27440,17 @@
                           <button
                             type="button"
                             onClick={handleNightTransition}
-                            className={`py-1 px-3 rounded-xl font-black text-xs transition active:scale-95 shadow-md flex items-center gap-1.5 shrink-0 ${(player.energy || 0) === 0
-                              ? 'bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 text-white animate-pulse'
-                              : 'bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700/60'
+                            disabled={!canAdvanceDay()}
+                            title={!canAdvanceDay() ? 'Потратьте энергию: сон доступен при 10 ⚡ или меньше' : undefined}
+                            className={`py-1 px-3 rounded-xl font-black text-xs transition active:scale-95 shadow-md flex items-center gap-1.5 shrink-0 ${!canAdvanceDay()
+                              ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed opacity-70'
+                              : (player.energy || 0) === 0
+                                ? 'bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 text-white animate-pulse'
+                                : 'bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700/60'
                               }`}
                           >
-                            <i className={`fa-solid ${(player.energy || 0) === 0 ? 'fa-bed' : 'fa-moon'} text-[11px]`}></i>
-                            <span>{(player.energy || 0) === 0 ? 'Лечь спать 🛏' : 'След. день →'}</span>
+                            <i className={`fa-solid ${!canAdvanceDay() ? 'fa-battery-half' : ((player.energy || 0) === 0 ? 'fa-bed' : 'fa-moon')} text-[11px]`}></i>
+                            <span>{!canAdvanceDay() ? 'Потратьте энергию' : ((player.energy || 0) === 0 ? 'Лечь спать 🛏' : 'След. день →')}</span>
                           </button>
                         </div>
 
@@ -27285,7 +27592,7 @@
               const rank = getRankByLevel(player.level);
               const nextRank = PLAYER_RANKS.find(r => r.minLvl > player.level) || null;
               const reqXP = getRequiredXP(player.level);
-              const xpPct = Math.min(100, Math.round((player.xp / reqXP) * 100));
+              const xpPct = player.level >= 50 ? 100 : Math.min(100, Math.round((player.xp / reqXP) * 100));
               const bestSale = bankHistory.filter(tx => tx.category === 'car_sale' || (tx.type === 'income' && tx.title.includes('Продажа'))).sort((a, b) => b.amount - a.amount)[0] || null;
               const incomeTotal = bankHistory.filter(tx => tx.type === 'income').reduce((a, b) => a + b.amount, 0);
               const expenseTotal = bankHistory.filter(tx => tx.type === 'expense').reduce((a, b) => a + b.amount, 0);
@@ -27332,7 +27639,7 @@
 
                       <div className="space-y-1">
                         <div className="flex justify-between text-[10px] text-slate-400">
-                          <span>XP: {player.xp} / {reqXP}</span>
+                          <span>{player.level >= 50 ? 'XP: максимум' : `XP: ${player.xp} / ${reqXP}`}</span>
                           <span>Очки навыков: <strong className="text-amber-400">+{player.skillPoints}</strong></span>
                         </div>
                         <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -28476,7 +28783,7 @@
                           </div>
                           <div>
                             <div className="text-xs font-bold text-white">{activeCar?.seller?.name || (activeCar?.isContainerCar ? 'Таможенный конфискат' : 'Частный продавец')}</div>
-                            <div className="text-[10px] text-slate-400">{activeCar?.seller?.type || 'Конфискат'} • Терпение: <span className="text-amber-400">{'★'.repeat(Math.max(0, Math.min(5, activeCar?.patience || 0)))}{'☆'.repeat(Math.max(0, 5 - Math.min(5, Math.max(0, activeCar?.patience || 0))))}</span></div>
+                            <div className="text-[10px] text-slate-400">{activeCar?.seller?.type || 'Конфискат'} • Терпение: <span className="text-amber-400">{'★'.repeat(Math.max(0, Math.min(5, activeCar?.patience ?? activeCar?.seller?.maxPatience ?? 0)))}{'☆'.repeat(Math.max(0, 5 - Math.min(5, Math.max(0, activeCar?.patience ?? activeCar?.seller?.maxPatience ?? 0))))}</span></div>
                           </div>
                         </div>
                         <button
@@ -29472,8 +29779,8 @@
                     <div className="text-right">
                       <div className="text-[9px] text-slate-400 font-medium">Терпение продавца:</div>
                       <div className="text-amber-400 font-bold text-xs tracking-widest">
-                        {'★'.repeat(Math.max(0, Math.min(5, activeCar?.patience ?? 0)))}
-                        {'☆'.repeat(Math.max(0, 5 - Math.min(5, Math.max(0, activeCar?.patience ?? 0))))}
+                        {'★'.repeat(Math.max(0, Math.min(5, activeCar?.patience ?? activeCar?.seller?.maxPatience ?? 0)))}
+                        {'☆'.repeat(Math.max(0, 5 - Math.min(5, Math.max(0, activeCar?.patience ?? activeCar?.seller?.maxPatience ?? 0))))}
                       </div>
                     </div>
                   </div>
@@ -29482,7 +29789,7 @@
                     <div className="px-3 pt-2 shrink-0">
                       <div className="flex items-start gap-2 p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-cyan-200 text-xs shadow-sm select-none animate-fadeIn">
                         <i className="fa-solid fa-circle-question text-cyan-400 mt-0.5 shrink-0 text-sm"></i>
-                        <span className="leading-snug">Каждый аргумент снижает терпение продавца. Следите за шкалой: если терпение упадет до нуля, продавец откажется от сделки.</span>
+                        <span className="leading-snug">Аргумент может снизить терпение продавца, особенно если он не уступает. Если шкала опустеет, продавец закроет сделку.</span>
                       </div>
                     </div>
                   )}
@@ -30808,8 +31115,8 @@
                             <i className={`fa-solid ${targetCar.isDetailed ? 'fa-check' : 'fa-spray-can-sparkles'}`}></i>
                             <span>
                               {targetCar.isDetailed
-                                ? '✓ Автомобиль отполирован (+6% к оценке)'
-                                : `Сделать детейлинг-полировку (+6% к цене, ${BALANCE_CONFIG.ACTIONS.DETAILING.baseEnergy}⚡)`}
+                                ? '✓ Автомобиль отполирован (+3% к оценке)'
+                                : `Сделать детейлинг-полировку (+3% к цене, ${BALANCE_CONFIG.ACTIONS.DETAILING.baseEnergy}⚡)`}
                             </span>
                           </button>
                         </div>
@@ -30827,7 +31134,7 @@
                               )}
                             </span>
                             <span className="text-[10px] text-slate-400">
-                              {targetCar.isCodedExtra ? '+8..15% к цене' : 'Скрытые опции'}
+                              {targetCar.isCodedExtra ? '+5..20% к цене' : 'Скрытые опции'}
                             </span>
                           </div>
 
@@ -30844,7 +31151,7 @@
                           ) : targetCar.isCodedExtra ? (
                             <div className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 flex items-center justify-center gap-1.5 cursor-default">
                               <i className="fa-solid fa-check"></i>
-                              <span>✓ Закодировано (Сертификат прикреплен: +12% к цене)</span>
+                              <span>✓ Закодировано (Сертификат прикреплен: +5..20% к цене)</span>
                             </div>
                           ) : (player.equipment?.obdTier || 0) < 3 ? (
                             <div className="space-y-1.5">
@@ -30853,11 +31160,11 @@
                                 className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed flex items-center justify-center gap-1.5"
                               >
                                 <i className="fa-solid fa-lock text-amber-400"></i>
-                                <span>Кодировать ЭБУ (+8..15% к цене)</span>
+                                <span>Кодировать ЭБУ (+5..20% к цене)</span>
                               </button>
                               <div className="text-[10px] text-amber-400/90 font-medium flex items-center gap-1">
                                 <i className="fa-solid fa-triangle-exclamation shrink-0"></i>
-                                <span>🔒 Требуется сканер LAUNCH X431 PROS (Купите в «Оснащение и цех» за 250 000 ₽).</span>
+                                <span>🔒 Требуется сканер LAUNCH X431 PROS (Купите в «Оснащение и цех» за 300 000 ₽).</span>
                               </div>
                             </div>
                           ) : (
@@ -30867,7 +31174,7 @@
                               className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition flex items-center justify-center gap-1.5 disabled:opacity-40"
                             >
                               <i className="fa-solid fa-bolt"></i>
-                              <span>Кодировать ЭБУ (+8..15% к цене)</span>
+                              <span>Кодировать ЭБУ (+5..20% к цене · {BALANCE_CONFIG.getActionEnergyCost('PRO_CODING', player.mastery)}⚡)</span>
                             </button>
                           )}
                         </div>
@@ -33718,7 +34025,7 @@
                         <div className="flex-1 min-w-0">
                           <div className="flex justify-between items-center">
                             <div className="text-xs font-bold text-white truncate">{ach.title}</div>
-                            <span className="text-[10px] font-mono font-bold text-emerald-400">+{ach.reward.toLocaleString()} ₽</span>
+                            <span className="text-[10px] font-mono font-bold text-emerald-400">+{ach.reward.toLocaleString()} ₽ · +{ach.xp} XP</span>
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5">{ach.desc}</div>
                         </div>
@@ -34454,7 +34761,7 @@
                   </section>
 
                   {/* 9. СЕКРЕТНЫЙ РЕЖИМ РАЗРАБОТЧИКА (ЕСЛИ АКТИВИРОВАН) */}
-                  {(settings.developerMode || developerAuth.open) && (
+                  {DEV_PANEL_ENABLED && (settings.developerMode || developerAuth.open) && (
                     <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl space-y-3 settings-dev-panel">
                       <div className="flex justify-between items-center gap-3">
                         <div>
@@ -35077,7 +35384,7 @@
                     {incomeTab === 'barn' && (() => {
                       const isGarageLocked = (player.level || 1) < 5;
                       const todayBarnCount = garageAuctionDaily.day === player.day ? (garageAuctionDaily.count || 0) : 0;
-                      const isBarnLimitReached = todayBarnCount >= 2;
+                      const isBarnLimitReached = todayBarnCount >= 1;
                       const freeGarageSlots = Math.max(0, (player.garageSlots || 1) - (garage || []).filter(Boolean).length);
 
                       return (
@@ -35098,7 +35405,7 @@
                                       </span>
                                     ) : (
                                       <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-bold ${settings.theme === 'light' ? 'bg-amber-100/80 border-amber-300 text-amber-950' : 'bg-slate-900 border-slate-800 text-slate-300'} border`}>
-                                        Лимит: {todayBarnCount}/2
+                                        Лимит: {todayBarnCount}/1
                                       </span>
                                     )}
                                   </div>
@@ -35120,7 +35427,7 @@
                             {settings.showHints && (
                               <div className="flex items-start gap-2 p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-cyan-200 text-xs shadow-sm select-none animate-fadeIn">
                                 <i className="fa-solid fa-circle-question text-cyan-400 mt-0.5 shrink-0 text-sm"></i>
-                                <span className="leading-snug">Лимит: до 2 боксов в день (второй дороже на 60%). Убедитесь, что в гараже есть свободное место, иначе машину придётся сдать перекупам с дисконтом.</span>
+                                <span className="leading-snug">Лимит: 1 бокс в день. Убедитесь, что в гараже есть свободное место, иначе машину придётся сдать перекупам с дисконтом.</span>
                               </div>
                             )}
                           </div>
@@ -35156,9 +35463,9 @@
                                 <i className="fa-solid fa-clock-rotate-left"></i>
                               </div>
                               <div className="text-xs">
-                                <div className="font-bold text-white">Суточный лимит: 2 бокса</div>
+                                <div className="font-bold text-white">Суточный лимит: 1 бокс</div>
                                 <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                                  На второй бокс в этот же день действует наценка +60% (x1.6 к стартовой ставке).
+                                  Заброшенный гараж можно вскрыть один раз в день. Следующий — на следующий день.
                                 </div>
                               </div>
                             </div>
@@ -35193,7 +35500,7 @@
                               <div className="p-3.5 bg-slate-900/90 border border-slate-800 rounded-2xl text-center space-y-1">
                                 <div className="text-xs font-bold text-amber-400 flex items-center justify-center gap-2">
                                   <i className="fa-solid fa-ban"></i>
-                                  <span>Дневной лимит исчерпан (2/2 бокса)</span>
+                                  <span>Дневной лимит исчерпан (1/1 бокс)</span>
                                 </div>
                                 <div className="text-[10px] text-slate-400">
                                   Председатель закрыл торги на сегодня. Нажмите «След. день» на главном экране.
@@ -35209,7 +35516,7 @@
                                 className="w-full py-3.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-amber-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
                               >
                                 <i className="fa-solid fa-gavel text-sm"></i>
-                                <span>Начать гаражные торги (Бокс #{todayBarnCount + 1}{todayBarnCount === 1 ? ' • Надбавка x1.6' : ''})</span>
+                                <span>Начать гаражные торги (Бокс #1)</span>
                               </button>
                             )}
                           </div>
@@ -35809,7 +36116,7 @@
                         <div className="text-[11px] text-slate-400">
                           {player.perks?.auctioneer > 0 ? (
                             <span className="text-emerald-400 font-bold">
-                              Навык «Аукционист» ур.{player.perks.auctioneer}: скидка -{player.perks.auctioneer * 5}% на взнос!
+                              Навык «Аукционист» ур.{player.perks.auctioneer}: скидка -{player.perks.auctioneer * 3}% на взнос!
                             </span>
                           ) : (
                             'Кликните на любой закрытый жетон, чтобы оплатить взнос и вытянуть свой номер.'
@@ -36278,10 +36585,12 @@
                             if (g.some(c => c.id === wonCar.id)) return g;
                             return [...g, carWithLogistics];
                           });
+                          registerCollectedCar(carWithLogistics);
                           setSelectedGarageCarId(wonCar.id);
                           showPush('🎉 Авто в гараже!', `${wonCar.fullName || wonCar.name} успешно припаркован в ваш гараж!`, true);
                           sfx.playSuccess?.();
                           setContainerReward(null);
+                          if (typeof persistSoon === 'function') persistSoon(150);
                         }}
                         className={`w-full py-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-2 shadow-lg ${isAlreadyInGarage
                           ? 'bg-emerald-950 border border-emerald-500/40 text-emerald-300 cursor-default'
@@ -36324,6 +36633,7 @@
                               containers: ca.containers.map((c, i) => i === containerReward.containerIndex ? { ...c, isSoldToPortDealers: true } : c)
                             }));
                             setContainerReward(null);
+                            if (typeof persistSoon === 'function') persistSoon(150);
                           }}
                           className={`w-full py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 ${isActionLocked || isSold
                             ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
@@ -36345,10 +36655,12 @@
                               if (g.some(c => c.id === wonCar.id)) return g;
                               return [...g, carWithLogistics];
                             });
+                            registerCollectedCar(carWithLogistics);
                             setSelectedGarageCarId(wonCar.id);
                             showPush('Машина сохранена', `${wonCar.fullName || wonCar.name} отправлена в гараж.`);
                           }
                           setContainerReward(null);
+                          if (typeof persistSoon === 'function') persistSoon(150);
                         }}
                         className="w-full py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs transition flex items-center justify-center gap-1.5"
                       >
