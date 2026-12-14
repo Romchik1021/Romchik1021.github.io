@@ -7190,26 +7190,33 @@
       const safePenalty = isNaN(totalPenalty) ? 0 : totalPenalty;
       const conditionFactor = Math.max(cfg.MIN_FACTOR, 1 - safePenalty);
 
-      // 4. Бонусы (детейлинг, адаптация ЭБУ, белая история)
-      let bonusMultiplier = 1.0;
+      // 4. Бонусы (детейлинг, адаптация ЭБУ, белая история) — аддитивно и с общим
+      // потолком +12%, чтобы стек бонусов не разгонял оценку и маржу (целевой
+      // коридор 10–35%; раньше 1.03×1.05×1.12 давало +21% и выше).
+      const BONUS_CAP_PCT = 0.12;
+      let bonusPct = 0;
       const isDetailed = Boolean(car.isDetailed || car.isPolished || car.polished);
       if (isDetailed) {
-        bonusMultiplier += cfg.DETAILING_BONUS;
+        bonusPct += cfg.DETAILING_BONUS;
         breakdown.push(`Детейлинг и зеркальный глянец +${(cfg.DETAILING_BONUS * 100).toFixed(1).replace('.0', '')}%`);
       }
       if (car.isCodedExtra) {
         const codingBonus = cfg.PRO_CODING_BONUS || 0.05;
-        bonusMultiplier += codingBonus;
+        bonusPct += codingBonus;
         breakdown.push(`PROS адаптация ЭБУ +${(codingBonus * 100).toFixed(1).replace('.0', '')}%`);
         const prosMult = Math.min(1.15, Math.max(1, Number(car.prosItBoost) || 1));
         if (prosMult > 1) {
-          bonusMultiplier *= prosMult;
+          bonusPct += (prosMult - 1);
           breakdown.push(`IT-Диагност +${Math.round((prosMult - 1) * 100)}%`);
         }
       }
       if (car.isOriginalServiced) {
-        bonusMultiplier += (cfg.ORIGINAL_HISTORY_BONUS || 0.04);
+        bonusPct += (cfg.ORIGINAL_HISTORY_BONUS || 0.04);
         breakdown.push(`Белая история (оригинальные запчасти) +${((cfg.ORIGINAL_HISTORY_BONUS || 0.04) * 100).toFixed(1).replace('.0', '')}%`);
+      }
+      const bonusMultiplier = 1 + Math.min(bonusPct, BONUS_CAP_PCT);
+      if (bonusPct > BONUS_CAP_PCT) {
+        breakdown.push(`Потолок бонусов +${Math.round(BONUS_CAP_PCT * 100)}% (срезано ${Math.round((bonusPct - BONUS_CAP_PCT) * 100)}%)`);
       }
 
       // 5. Аддитивный бонус красивого номера
@@ -7231,7 +7238,28 @@
         breakdown.push(`Находки в салоне/багажнике: +${foundBonus.toLocaleString()} ₽`);
       }
 
-      const estimate = roundPrice(Math.round(baseMarket * conditionFactor * bonusMultiplier + plateBonus + foundBonus));
+      let estimate = roundPrice(Math.round(baseMarket * conditionFactor * bonusMultiplier + plateBonus + foundBonus));
+
+      // 6. Потолок оценки от вложений: бонусы и легализация не должны разгонять
+      // оценку выше +30% к вложенным средствам (обычные рыночные лоты). Джекпот-
+      // источники (контейнер, гаражный аукцион, капсула) не режем — это редкие
+      // исключения, заложенные в их собственную экономику.
+      // Работает и для старых сейвов, где легализация уже успела поднять базу ×1.35.
+      const costBasis = (Number(car.buyPrice) || 0) + (Number(car.repairSpent) || 0);
+      const isSpecialResale = Boolean(
+        car.isContainerCar || car.fromAuction || car.isAuctionCar || car.isCapsule || car.isJackpot
+        || car.type === 'jackpot' || car.type === 'capsule'
+      );
+      if (costBasis > 0 && !options.ignoreCostCap && !isSpecialResale) {
+        const capFactor = 1.30;
+        const estimateCap = roundPrice(costBasis * capFactor);
+        if (estimate > estimateCap) {
+          const cutRub = estimate - estimateCap;
+          const cutPct = baseMarket > 0 ? Math.round((cutRub / baseMarket) * 1000) / 10 : 0;
+          breakdown.push(`Потолок от вложений (+${Math.round((capFactor - 1) * 100)}% к вложенным): срез −${cutPct}% (${cutRub.toLocaleString()} ₽)`);
+          estimate = estimateCap;
+        }
+      }
 
       return {
         estimate,
@@ -7282,7 +7310,7 @@
       const base = calcBodyRepairCost(partsToFix, playerObj, isBulk);
       if (!car || !partsToFix || partsToFix.length === 0) return base;
       try {
-        const estimateBefore = getCarMarketEstimate(car).estimate;
+        const estimateBefore = getCarMarketEstimate(car, { ignoreCostCap: true }).estimate;
         const simPaint = { ...(car.paint || {}) };
         const simProbed = { ...(car.probedParts || {}) };
         const simBody = { ...(car.bodyParts || getCarBodyParts(car)) };
@@ -7291,7 +7319,7 @@
           simProbed[p.id] = '115 мкм (Fe)';
           simBody[p.id] = { ...p, thickness: 115, status: 'factory', cost: 0 };
         });
-        const estimateAfter = getCarMarketEstimate({ ...car, paint: simPaint, probedParts: simProbed, bodyParts: simBody }).estimate;
+        const estimateAfter = getCarMarketEstimate({ ...car, paint: simPaint, probedParts: simProbed, bodyParts: simBody }, { ignoreCostCap: true }).estimate;
         const valueGain = Math.max(0, estimateAfter - estimateBefore);
         return Math.max(base, Math.round(valueGain * 0.9));
       } catch (e) {
@@ -7367,7 +7395,9 @@
       }
 
       const costRoiPct = Math.round(((sellingPrice - effectiveCost) / effectiveCost) * 100);
-      const marketDiffPct = Math.round(((sellingPrice - effectiveMarket) / effectiveMarket) * 100);
+      // Одна десятая процента: иначе на потолке +13.5% бейдж округлялся до «+14%»
+      // и расходился с подписью кнопки «+13.5% (Макс.)».
+      const marketDiffPct = Math.round(((sellingPrice - effectiveMarket) / effectiveMarket) * 1000) / 10;
 
       let status = 'market';
       let label = marketDiffPct === 0 ? 'Рыночная цена (0%)' : `Рыночная цена (${marketDiffPct > 0 ? '+' : ''}${marketDiffPct}%)`;
@@ -10380,7 +10410,23 @@
     const ChatInputBar = React.memo(function ChatInputBar({ car, player, isBlocked, onSendMessage, onBuyCar, currentPrice, tutorialStep }) {
       const [text, setText] = useState('');
       const [argsOpen, setArgsOpen] = useState(false);
-      const discountPlaceholder = currentPrice ? Math.floor(currentPrice * 0.9) : 55000;
+      // Пример суммы в placeholder не должен быть ниже пола продавца: иначе игрок
+      // вводит заведомо провальное предложение и удивляется отказу.
+      const askingPrice = Number(car?.askingPrice) || 0;
+      const archFloorPct = Math.max(0.60, Math.min(0.98, Number(car?.seller?.minFloorPct) || 0.88));
+      const insiderFloorDiscount = Math.max(0, Number(car?.inspectorReport?.insider?.discountRub) || 0);
+      const hintAbsoluteFloor = Math.max(Math.round((askingPrice * 0.70) / 500) * 500, Number(car?.absoluteFloor) || 0);
+      const hintSoftFloor = askingPrice > 0
+        ? Math.max(hintAbsoluteFloor, Math.round((askingPrice * archFloorPct) / 500) * 500 - insiderFloorDiscount)
+        : 0;
+      const hintFloor = Math.max(hintAbsoluteFloor, hintSoftFloor);
+      let discountPlaceholder = 55000;
+      if (currentPrice > 0) {
+        const step = currentPrice >= 1000000 ? 5000 : 500;
+        const rawExample = Math.round((currentPrice * 0.90) / step) * step;
+        const floorExample = hintFloor > 0 ? Math.ceil(hintFloor / step) * step : 0;
+        discountPlaceholder = Math.min(currentPrice, Math.max(1000, Math.max(rawExample, floorExample)));
+      }
 
       useEffect(() => {
         if (tutorialStep === 'STEP_4_ARGUMENT') setArgsOpen(true);
@@ -13746,7 +13792,9 @@
           setGarage(prev => (prev || []).map(c => {
             if (c.id !== car.id) return c;
             const cleanHidden = { ...(c.hidden || {}), hasLegalBan: false, hasPledge: false, isDuplicateTitle: false };
-            const boostedVal = Math.round(getCarBaseMarketValue(c) * 1.35);
+            // Легализация снимает запреты и даёт умеренную премию к рынку (+5%),
+            // а не +35%: иначе одна сделка разгоняла оценку и навар до +129%.
+            const boostedVal = Math.round(getCarBaseMarketValue(c) * 1.05);
             return { ...c, hidden: cleanHidden, isLegalBanned: false, baseMarketValue: boostedVal, marketValue: boostedVal, currentValue: boostedVal };
           }));
         }
@@ -13755,7 +13803,7 @@
         }
         if (sfx?.playCash) sfx.playCash();
         if (typeof showPush === 'function') {
-          showPush('✓ Автомобиль легализован!', 'Все запреты сняты! Рыночная цена выросла на +35%!');
+          showPush('✓ Автомобиль легализован!', 'Все запреты сняты! Рыночная цена выросла на +5%.');
         }
       };
 
@@ -14790,9 +14838,10 @@
       const lastVersionTapRef = useRef(0);
       const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
       const [isExitGameModalOpen, setIsExitGameModalOpen] = useState(false);
-      // Модалка «Оставьте отзыв в RuStore» (аудит фичи review): 1 раз, уровни 3–6, после закрытия чека дня
+      // Модалка «Оставьте отзыв в RuStore»: 1 раз, уровни 3–6, после закрытия чека дня.
+      // Награды за сам отзыв нет: приложение не может проверить факт публикации,
+      // а «бонус за открытие магазина» был бы эксплойтом и стимулированием отзывов.
       const [reviewAskOpen, setReviewAskOpen] = useState(false);
-      const [reviewStoreOpened, setReviewStoreOpened] = useState(false);
       const [exportSaveModalOpen, setExportSaveModalOpen] = useState(false);
       const [exportSaveCode, setExportSaveCode] = useState('');
       const [importSaveModalOpen, setImportSaveModalOpen] = useState(false);
@@ -17219,8 +17268,8 @@
       const isAdCoolingDown = () => Date.now() - lastAdAtRef.current < AD_COOLDOWN_MS;
       const adCooldownLeftSec = () => Math.max(0, Math.ceil((AD_COOLDOWN_MS - (Date.now() - lastAdAtRef.current)) / 1000));
 
-      // Просьба об отзыве в RuStore: показываем после закрытия чека дня, уровни 3–6, строго 1 награда на сейв.
-      // Факта публикации у приложения нет — защита честная: флаг в сейве + выдача по возврату из стора.
+      // Просьба об отзыве в RuStore: показываем после закрытия чека дня, уровни 3–6.
+      // Без награды: нажимать «Оценить» можно один раз, дальше не дёргаем.
       const maybeShowReviewAsk = () => {
         const p = playerRef.current;
         if (!p || !p.hasCompletedIntro) return;
@@ -17228,32 +17277,20 @@
         const lvl = Number(p.level) || 1;
         if (lvl < 3 || lvl > 6) return;
         const st = p.reviewAskState;
-        if (st === 'rewarded' || st === 'never') return;
+        if (st === 'rewarded' || st === 'never' || st === 'opened') return;
         if (st === 'later' && (Number(p.day) || 1) <= (Number(p.reviewAskDay) || 0)) return;
-        setReviewStoreOpened(false);
         setReviewAskOpen(true);
       };
       const openReviewStore = () => {
         if (sfx?.playTap) sfx.playTap();
+        setPlayer(prev => ({ ...prev, reviewAskState: 'opened' }));
+        setReviewAskOpen(false);
         if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'OPEN_REVIEW' }));
         } else {
           try { window.open('https://www.rustore.ru/catalog/app/com.baryga.game', '_blank'); } catch (_) {}
         }
-        setReviewStoreOpened(true);
-      };
-      const claimReviewReward = () => {
-        if (sfx?.playSuccess) sfx.playSuccess();
-        setPlayer(prev => ({
-          ...prev,
-          cash: (prev.cash || 0) + 20000,
-          skillPoints: Math.min(getMaxSkillPointsPool(), (prev.skillPoints || 0) + 1),
-          reviewAskState: 'rewarded'
-        }));
-        addBankRecord('income', 'Бонус за отзыв в RuStore', 20000, 'other');
-        setReviewAskOpen(false);
-        setReviewStoreOpened(false);
-        showPush('Спасибо за поддержку!', '+20 000 ₽ и +1 очко навыков начислено.');
+        showPush('Спасибо за поддержку!', 'Если оставите отзыв в RuStore — это очень поможет игре.');
       };
       const postponeReviewAsk = () => {
         if (sfx?.playTap) sfx.playTap();
@@ -20777,6 +20814,10 @@
 
       const finishEndoscopeInspection = () => {
         if (!activeCar || !canUseEndoscope) return;
+        if (!(endoscopeInspection?.photos || []).length) {
+          showPush('Нет кадров эндоскопии', 'Сначала сделайте хотя бы один снимок (0/12), потом фиксируйте протокол.');
+          return;
+        }
         ensureInspectionEnergy(activeCar, () => {
           // Считаем только реальные задиры (стенка/юбка поршня), а не любые дефектные кадры:
           // фото прогавшего клапана не должно помечать ЦПГ как задиристую.
@@ -23792,8 +23833,15 @@
 
       const sendChatMessage = (text, defectArgKey = null) => {
         if (!text || !activeCar || activeCar.isBlocked) return;
+        const argGroup = defectArgKey && typeof buildBargainArgumentGroups === 'function'
+          ? buildBargainArgumentGroups(activeCar).find(g => g.key === defectArgKey)
+          : null;
         if (defectArgKey) {
-          const alreadyUsed = (activeCar.usedDefectArgs || []).includes(defectArgKey);
+          const usedSet = activeCar.usedDefectArgs || [];
+          // Группа считается использованной и по ключу, и если все её дефекты уже отмечены
+          // (защита от повторной отправки после старых сейвов/частичных записей).
+          const alreadyUsed = usedSet.includes(defectArgKey)
+            || Boolean(argGroup && (argGroup.defects || []).length && (argGroup.defects || []).every(d => usedSet.includes(d)));
           if (alreadyUsed || tradeArgGuardRef.current.key === defectArgKey) return;
           tradeArgGuardRef.current.key = defectArgKey;
         }
@@ -23801,9 +23849,6 @@
         sfx.playTap();
 
         const newMsgs = [...(activeCar.chatMessages || []), { sender: 'user', text, time: `${player.hour}:${String(player.minute).padStart(2, '0')}` }];
-        const argGroup = defectArgKey && typeof buildBargainArgumentGroups === 'function'
-          ? buildBargainArgumentGroups(activeCar).find(g => g.key === defectArgKey)
-          : null;
         const usedAdd = argGroup ? [argGroup.key, ...(argGroup.defects || [])] : (defectArgKey ? [defectArgKey] : []);
         const updatedUsedArgs = Array.from(new Set([...(activeCar.usedDefectArgs || []), ...usedAdd]));
 
@@ -23847,6 +23892,12 @@
           const sellerStubbornness = activeCar.seller?.stubbornness ?? 50;
           const sellerConcessionFactor = concessionFactor * (1.12 - sellerStubbornness * 0.0015);
 
+          // Каждое отправленное требование по дефекту списывает одно терпение —
+          // и при уступке, и при отказе. Раньше часть веток (распил/документы/
+          // мотор/мелочи) не списывала терпение, а шкала ★ не менялась.
+          const isDefectArgSend = Boolean(defectArgKey) && activeCar?.id !== 'car_tutorial_cheburek';
+          if (isDefectArgSend) newPatience -= 1;
+
           const lowerText = text.toLowerCase();
           const isDealAgree = lowerText.includes('по рукам') || lowerText.includes('оформляем') || lowerText.includes('договорились') || lowerText.includes('согласен') || lowerText.includes('забираю за полную');
 
@@ -23883,7 +23934,6 @@
             reply = `Договорились! Финальная цена: ${updatedAgreedPrice.toLocaleString()} ₽. Оформляем ДКП! Жмите кнопку «Купить».`;
           } else if (defectArgKey && isAtFloor) {
             isRefusal = true;
-            newPatience -= 1;
             reply = `Я вижу этот дефект, но с учётом всех косяков цена уже на самом дне (${updatedAgreedPrice.toLocaleString()} ₽). Дешевле не уступлю, извините!`;
           } else if (defectArgKey) {
             const defectGroup = typeof buildBargainArgumentGroups === 'function'
@@ -23913,7 +23963,6 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По распилу скинул максимально до ${flexibleFloor.toLocaleString()} ₽ — дальше уже некуда.`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `Распил вижу, но дешевле ${displayFloor.toLocaleString()} ₽ машина не отдаётся.`;
@@ -23946,7 +23995,6 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По юридической части скинул максимально до ${flexibleFloor.toLocaleString()} ₽, дальше уже совсем в минус!`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `Я и так максимально уступил по базам и документам! Меньше ${displayFloor.toLocaleString()} ₽ не отдам.`;
@@ -23985,7 +24033,6 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `Понимаю, что ремонт агрегатов влетит в копеечку. Скину максимально до ${flexibleFloor.toLocaleString()} ₽!`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `Я и так максимально уступил с учётом состояния мотора и коробки! Ниже ${displayFloor.toLocaleString()} ₽ не подвинусь.`;
@@ -24004,7 +24051,6 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `За скрутку скинул до самого пола: ${flexibleFloor.toLocaleString()} ₽! Больше не скину.`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `Даже с таким пробегом мотор шепчет! Ниже ${displayFloor.toLocaleString()} ₽ не отдам.`;
@@ -24023,7 +24069,6 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `Пороги переварите в любом гараже, скинул край до ${flexibleFloor.toLocaleString()} ₽.`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `По кузову ниже ${displayFloor.toLocaleString()} ₽ не уступлю!`;
@@ -24041,13 +24086,11 @@
                 // не понижаем currentFloor: иначе после первого аргумента торг обрывается
                 reply = `По мелочам скинул максимум до ${flexibleFloor.toLocaleString()} ₽.`;
               } else {
-                newPatience -= 1;
                 const displayFloor = roundPrice(Math.min(currentFloor, updatedAgreedPrice));
                 updatedAgreedPrice = displayFloor;
                 reply = `Мелочи — не повод ломать цену, мой край ${displayFloor.toLocaleString()} ₽.`;
               }
             } else {
-              newPatience -= 1;
               const groupIsBody = defectGroup && defectGroup.key === 'body';
               const isProof = groupIsBody
                 ? (defectGroup.defects || []).some(k => Boolean(activeCar.probedProofs?.[k]))
@@ -24169,10 +24212,10 @@
             }
           }
 
-          if (negotiationRoll > 0.86 && !isDealAgree && !isRefusal) {
+          if (negotiationRoll > 0.86 && !isDealAgree && !isRefusal && !defectArgKey) {
             newPatience += 1;
             reply += ' Видно, что вы готовы быстро оформить сделку, поэтому ещё немного подвинусь.';
-          } else if (negotiationRoll < 0.14 && !isDealAgree && !isRefusal && updatedAgreedPrice >= priceBeforeReply) {
+          } else if (negotiationRoll < 0.14 && !isDealAgree && !isRefusal && !defectArgKey && updatedAgreedPrice >= priceBeforeReply) {
             newPatience -= 1;
             reply += ' Но настроение сегодня не торговое.';
           }
@@ -24195,7 +24238,8 @@
           }
 
           const updatedMsgs = [...newMsgs, { sender: 'seller', text: reply, time: `${player.hour}:${String(player.minute).padStart(2, '0')}` }];
-          const shouldRefundArg = Boolean(defectArgKey) && updatedAgreedPrice >= priceBeforeReply;
+          // Использованный аргумент остаётся израсходованным (в т.ч. при отказе на дне):
+          // возврат аргумента позволял бесконечно повторять одну и ту же фразу.
           setMarketCars(prev => prev.map(c => c.id === activeCar.id ? {
             ...c,
             chatMessages: updatedMsgs,
@@ -24204,10 +24248,7 @@
             appointment: c.appointment ? { ...c.appointment, agreedPrice: updatedAgreedPrice } : null,
             patience: newPatience,
             patienceBonusApplied: true,
-            isBlocked: isBlockedNow,
-            usedDefectArgs: shouldRefundArg
-              ? (c.usedDefectArgs || []).filter(key => !usedAdd.includes(key))
-              : c.usedDefectArgs
+            isBlocked: isBlockedNow
           } : c));
           tradeArgGuardRef.current.key = null;
         }, 800);
@@ -24410,6 +24451,7 @@
         const marketInfo = getCarMarketEstimate(car);
         const baseCost = (Number(car.buyPrice) || Math.round(Number(marketInfo.estimate) * 0.85)) + (Number(car.repairSpent) || 0);
         const analysis = getMarkupAnalysis(car, offerPrice, baseCost, player.level);
+        const eggBonus = car.easterEgg ? getPerkBonusValue(car, car.easterEgg) : 0;
 
         const reservedDep = Number(car.reservedDeposit) || 0;
         const finalSafeOffer = reservedDep > 0 ? Math.max(0, offerPrice - reservedDep) : offerPrice;
@@ -24417,20 +24459,21 @@
         const thisSalePrice = offerPrice;
         const thisBuyPrice = Number(car.buyPrice) || Math.round(Number(marketInfo.estimate) * 0.85);
 
-        // Суточный учет продаж и MVP-сделки
+        // Суточный учет продаж и MVP-сделки: ништяк входит и в сумму продажи,
+        // и в прибыль — иначе «Сделка дня» расходилась с карточкой шаринга на 1 500 ₽.
         const thisDeal = {
           carName: car.fullName,
-          profit: calculatedProfit,
-          salePrice: thisSalePrice,
-          buyPrice: thisBuyPrice,
-          marginPct: Math.round((calculatedProfit / Math.max(1, baseCost)) * 100)
+          profit: calculatedProfit + eggBonus,
+          salePrice: thisSalePrice + eggBonus,
+          buyPrice: baseCost,
+          marginPct: Math.round(((calculatedProfit + eggBonus) / Math.max(1, baseCost)) * 100)
         };
         setDailyStats(prev => {
-          const isBest = !prev.bestDeal || calculatedProfit > prev.bestDeal.profit;
+          const isBest = !prev.bestDeal || (calculatedProfit + eggBonus) > prev.bestDeal.profit;
           return {
             ...prev,
             carsSold: prev.carsSold + 1,
-            carSalesRevenue: prev.carSalesRevenue + thisSalePrice,
+            carSalesRevenue: prev.carSalesRevenue + thisSalePrice + eggBonus,
             dealProfit: (prev.dealProfit || 0) + calculatedProfit + eggBonus,
             bestDeal: isBest ? thisDeal : prev.bestDeal
           };
@@ -24496,7 +24539,6 @@
           }]);
         }
 
-        const eggBonus = car.easterEgg ? getPerkBonusValue(car, car.easterEgg) : 0;
         const finalPrice = roundPrice(finalSafeOffer + eggBonus);
         const totalDealProfit = calculatedProfit + eggBonus;
         const prevBestProfit = Number(player.bestDealProfit) || 0;
@@ -24575,7 +24617,8 @@
           const soldCarPlate = getCarPlateNumber(car);
           setDealShareModal({
             carName: car.fullName,
-            buyPrice: baseCost,
+            buyPrice: thisBuyPrice,
+            repairCost: Number(car.repairSpent) || 0,
             sellPrice: roundPrice(offerPrice + eggBonus),
             profit: totalDealProfit,
             eggBonus,
@@ -25176,14 +25219,18 @@
               } else if (typeof showPush === 'function') {
                 showPush('Ошибка импорта', '⚠️ Ошибка загрузки данных сохранения. Проверьте целостность файла.');
               }
+              // Не пишем поверх текущего прогресса повреждённый сейв.
+              return;
             }
           }
 
           // Аудит B1: белый список ключей = как в collectSaveBackup (baryga_/reseller_/player);
-          // запись неатомарна — при ошибке (квота и т.п.) откатываем уже записанные ключи.
+          // запись неатомарна — при ошибке (квота и т.п.) возвращаем прежние значения
+          // затронутых ключей (removeItem уничтожал старый прогресс).
           const importableKeys = Object.keys(data).filter(k =>
             typeof data[k] === 'string' &&
             (k.startsWith('baryga_') || k.startsWith('reseller_') || k === 'player'));
+          const backups = importableKeys.map(k => ({ key: k, prev: localStorage.getItem(k) }));
           const writtenKeys = [];
           try {
             importableKeys.forEach(k => {
@@ -25191,7 +25238,13 @@
               writtenKeys.push(k);
             });
           } catch (storageErr) {
-            writtenKeys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+            writtenKeys.forEach(k => {
+              const backup = backups.find(b => b.key === k);
+              try {
+                if (backup && backup.prev !== null) localStorage.setItem(k, backup.prev);
+                else localStorage.removeItem(k);
+              } catch (_) {}
+            });
             throw storageErr;
           }
 
@@ -25449,7 +25502,7 @@
 
       const startTgBotPoll = (code) => {
         stopTgBotPoll();
-        const state = { code, until: Date.now() + 180000, timer: null, onVis: null };
+        const state = { code, until: Date.now() + 300000, timer: null, onVis: null };
         const tick = async () => {
           if (!tgPollRef.current || tgPollRef.current.code !== code) return;
           if (Date.now() > state.until) {
@@ -29120,8 +29173,9 @@
                   )}
                 </div>
 
-                {/* Скролл-контейнер контента осмотра */}
-                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 custom-scrollbar pb-32">
+                {/* Скролл-контейнер контента осмотра: при всплывающем уведомлении
+                    сверху добавляем отступ, чтобы тост не перекрывал верхний блок */}
+                <div className={`flex-1 min-h-0 overflow-y-auto space-y-4 custom-scrollbar pb-32 px-4 ${pushToast ? 'pt-[96px]' : 'pt-4'}`}>
                   <div className="flex flex-col md:flex-row gap-4 fold-split-screen">
                     {/* КОЛОНКА 1: Визуальный осмотр кузова, толщиномер и звук мотора */}
                     <div className="w-full md:w-1/2 min-w-0 flex flex-col space-y-4 md:overflow-y-auto custom-scrollbar md:pr-1">
@@ -29705,7 +29759,7 @@
                               type="button"
                               disabled={!canUseEngineStethoscope || engineInspection.completed}
                               onClick={() => inspectEngineNode(node.key)}
-                              className={`p-2 rounded-xl border text-left flex items-center justify-between transition active:scale-95 disabled:opacity-45 ${engineInspection.selectedNode === node.key
+                              className={`p-2 rounded-xl border text-left flex items-center justify-between gap-2 transition active:scale-95 disabled:opacity-45 ${engineInspection.selectedNode === node.key
                                 ? 'bg-sky-950 border-sky-400 text-sky-200 shadow-md'
                                 : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
                                 }`}
@@ -29715,10 +29769,10 @@
                                 {node.title}
                               </span>
                               {engineInspection.inspectedNodes?.[node.key] === 'warning' && (
-                                <span className="text-rose-400 font-black text-xs shrink-0">⚠️</span>
+                                <span className="ml-1 text-rose-400 font-black text-xs shrink-0">⚠️</span>
                               )}
                               {engineInspection.inspectedNodes?.[node.key] === 'clean' && (
-                                <span className="text-emerald-400 font-black text-xs shrink-0">✓</span>
+                                <span className="ml-1 text-emerald-400 font-black text-xs shrink-0">✓</span>
                               )}
                             </button>
                           ))}
@@ -30036,7 +30090,21 @@
                               </div>
                             </div>
 
-                            <button onClick={finishEndoscopeInspection} disabled={!canUseEndoscope} className={`w-full py-2 rounded-xl text-[10px] font-black transition disabled:opacity-45 ${activeCar.endoscopeChecked ? 'bg-emerald-950 border border-emerald-500 text-emerald-300' : 'bg-emerald-600 hover:bg-emerald-500 text-slate-950'}`}>{activeCar.endoscopeChecked ? '✓ Эндоскопия занесена в протокол' : canUseEndoscope ? 'Зафиксировать результаты эндоскопии' : 'Эндоскопия: уровень 3 + прибор'}</button>
+                            {(() => {
+                              const endoscopeFrames = endoscopeInspection.photos.length;
+                              const endoscopeCredited = Boolean(activeCar.endoscopeChecked) && endoscopeFrames > 0;
+                              const endoscopeReady = canUseEndoscope && endoscopeFrames > 0;
+                              const btnLabel = endoscopeCredited
+                                ? '✓ Эндоскопия занесена в протокол'
+                                : !canUseEndoscope
+                                  ? 'Эндоскопия: уровень 3 + прибор'
+                                  : endoscopeFrames === 0
+                                    ? 'Сначала сделайте кадр (0/12)'
+                                    : 'Зафиксировать результаты эндоскопии';
+                              return (
+                                <button onClick={finishEndoscopeInspection} disabled={!endoscopeReady} className={`w-full py-2 rounded-xl text-[10px] font-black transition disabled:opacity-45 ${endoscopeCredited ? 'bg-emerald-950 border border-emerald-500 text-emerald-300' : endoscopeReady ? 'bg-emerald-600 hover:bg-emerald-500 text-slate-950' : 'bg-slate-800 border border-slate-700 text-slate-400'}`}>{btnLabel}</button>
+                              );
+                            })()}
                           </>
                         )}
                       </div>
@@ -30720,7 +30788,7 @@
                           </div>
 
                           <div className={`text-[10px] leading-snug ${settings.theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
-                            Паспортная цена — справочная базовая. <b className={settings.theme === 'light' ? 'text-slate-700' : 'text-slate-200'}>Итоговая оценка</b> — сколько авто стоит с учётом состояния, дефектов и бонусов; от неё считается потолок продажи. В разных окнах могут показываться паспортная и итоговая цифры — это не расхождение, а разные базы.
+                            Паспортная цена — справочная базовая. <b className={settings.theme === 'light' ? 'text-slate-700' : 'text-slate-200'}>Итоговая оценка</b> — сколько авто стоит с учётом состояния, дефектов, бонусов и потолка от вложений; от неё считается потолок продажи. В разных окнах могут показываться паспортная и итоговая цифры — это не расхождение, а разные базы.
                           </div>
 
                           <div className={`overflow-hidden rounded-xl border ${settings.theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
@@ -37692,6 +37760,12 @@
                           <span className="text-slate-400">Куплен за:</span>
                           <span className="font-mono text-slate-300 font-bold">{dealShareModal.buyPrice.toLocaleString()} ₽</span>
                         </div>
+                        {dealShareModal.repairCost > 0 && (
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-slate-400">Ремонт:</span>
+                            <span className="font-mono text-slate-300 font-bold">{dealShareModal.repairCost.toLocaleString()} ₽</span>
+                          </div>
+                        )}
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-slate-400">Продан за:</span>
                           <span className="font-mono text-white font-bold">{dealShareModal.sellPrice.toLocaleString()} ₽</span>
@@ -37705,7 +37779,7 @@
                         </div>
                         {dealShareModal.eggBonus > 0 && (
                           <div className="text-[10px] font-mono text-emerald-400/70 text-right">
-                            в т.ч. ништяк: +{dealShareModal.eggBonus.toLocaleString()} ₽
+                            в т.ч. ништяк: +{dealShareModal.eggBonus.toLocaleString()} ₽ (входит в сумму продажи)
                           </div>
                         )}
                       </div>
@@ -38051,7 +38125,7 @@
                         {dailyReportModal.stats.bestDeal.carName}
                       </div>
                       <div className="text-[10px] text-slate-400 flex justify-between">
-                        <span>Куплен: {dailyReportModal.stats.bestDeal.buyPrice.toLocaleString()} ₽</span>
+                        <span>Вложено: {dailyReportModal.stats.bestDeal.buyPrice.toLocaleString()} ₽</span>
                         <span>Продан: {dailyReportModal.stats.bestDeal.salePrice.toLocaleString()} ₽</span>
                       </div>
                     </div>
@@ -38354,32 +38428,17 @@
                   </div>
 
                   <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-          Оставьте отзыв в RuStore — для одиночного разработчика это лучшая мотивация и шанс быть замеченным.
-                    В благодарность: <span className="text-emerald-400 font-bold">+20 000 ₽</span> и <span className="text-amber-400 font-bold">+1 очко навыков</span> (один раз на профиль).
+                    Оставьте отзыв в RuStore — для одиночного разработчика это лучшая мотивация и шанс быть замеченным. Без наград и условий: просто по-человечески, если игра зашла.
                   </div>
 
-                  {!reviewStoreOpened ? (
-                    <button
-                      type="button"
-                      onClick={openReviewStore}
-                      className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black rounded-2xl text-xs flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-amber-950/40 transition"
-                    >
-                      <i className="fa-solid fa-arrow-up-right-from-square"></i>
-                      <span>Оценить в RuStore</span>
-                    </button>
-                  ) : (
-                    <div className="space-y-2">
-                      <button
-                        type="button"
-                        onClick={claimReviewReward}
-                        className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-2xl text-xs flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-emerald-950/40 transition"
-                      >
-                        <i className="fa-solid fa-gift"></i>
-                        <span>Забрать награду</span>
-                      </button>
-                      <p className="text-center text-[10px] text-slate-500">Спасибо! Награда ждёт, даже если отложите отзыв.</p>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={openReviewStore}
+                    className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black rounded-2xl text-xs flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-amber-950/40 transition"
+                  >
+                    <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span>Оценить в RuStore</span>
+                  </button>
 
                   <div className="grid grid-cols-2 gap-2">
                     <button
