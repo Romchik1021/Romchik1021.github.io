@@ -6214,7 +6214,7 @@
       { id: 'anti_reseller', title: 'Выкуси, перекуп!', desc: 'Разоблачить «Опытного перекупа» со скрученным пробегом', reward: 70000, xp: 120, icon: 'fa-user-secret' },
       { id: 'bank_trap', title: 'Банковский капкан', desc: 'Выявить залог/лизинг в отчете РСА до покупки', reward: 45000, xp: 80, icon: 'fa-building-columns' },
       { id: 'door_slam', title: 'Дверью хлопнул', desc: 'Получить свой первый ЧС от продавца за наглый торг', reward: 500, xp: 30, icon: 'fa-ban' },
-      { id: 'stripped_car', title: 'Голый кузов', desc: 'Снять с одного автомобиля сразу все 3 типа ништяков на продажу', reward: 60000, xp: 100, icon: 'fa-scissors' },
+      { id: 'stripped_car', title: 'Голый кузов', desc: 'Снять с одного автомобиля сразу все 3 типа допоборудования на продажу', reward: 60000, xp: 100, icon: 'fa-scissors' },
       { id: 'white_history', title: 'Белая история', desc: 'Отремонтировать 3 автомобиля оригинальными запчастями с чеками', reward: 60000, xp: 300, icon: 'fa-file-circle-check' },
       { id: 'phoenix_car', title: 'Восставший из пепла', desc: 'Восстановить авто с чеком и продать с наваром от +35%', reward: 15000, xp: 250, icon: 'fa-fire' },
       { id: 'accountant', title: 'Педантичный бухгалтер', desc: 'Воспользоваться выпиской истории операций в П-Банке', reward: 1500, xp: 30, icon: 'fa-calendar-days' },
@@ -6228,7 +6228,7 @@
       { id: 'grandpa_capsule', title: 'Капсула времени', desc: 'Купить у дедушки авто старше 25 лет с пробегом до 30 000 км', reward: 120000, xp: 180, icon: 'fa-hourglass-half' },
       { id: 'auction_hunter', title: 'Охотник за боксами', desc: 'Выиграть свой первый заброшенный бокс на гаражном аукционе', reward: 35000, xp: 70, icon: 'fa-box-open' },
       { id: 'auction_master', title: 'Гроза аукционов', desc: 'Прокачать навык «Аукционист» до максимального 5-го ранга', reward: 120000, xp: 180, icon: 'fa-gavel' },
-      { id: 'auction_restorer', title: 'Второе дыхание корча', desc: 'Восстановить купленный на аукционе автомобиль в гараже (устранить дефекты)', reward: 40000, xp: 140, icon: 'fa-wrench' },
+      { id: 'auction_restorer', title: 'Второе дыхание', desc: 'Восстановить купленный на аукционе автомобиль в гараже (устранить дефекты)', reward: 40000, xp: 140, icon: 'fa-wrench' },
       { id: 'valve_whisperer', title: 'Клапанный шептун', desc: 'Обнаружить дефект клапана (прогар или нагар) через эндоскоп', reward: 40000, xp: 80, icon: 'fa-microscope' },
       { id: 'cold_start_king', title: 'Сибирский пуск', desc: 'Запустить и протестировать старый дизельный внедорожник в Новосибирске зимой', reward: 60000, xp: 110, icon: 'fa-snowflake' },
       { id: 'compression_check', title: 'Давление под контролем', desc: 'Впервые снять замер компрессии на осмотре', reward: 3000, xp: 40, icon: 'fa-gauge-high' },
@@ -6493,7 +6493,7 @@
       { key: 'media', title: 'Медиа-гуру', desc: '+25% к приросту подписчиков в блоге', maxLevel: 5 },
       { key: 'it_diagnostic', title: 'IT-Диагност', desc: '+15% точности сканера ELM 327 и +3% за ранг к бонусу кодирования PROS', maxLevel: 5 },
       { key: 'lawyer', title: 'Юрист / Безопасник', desc: 'Скидка -10% за ранг на платные базы (ГИБДД, РСА, Антифрод), до -50%', maxLevel: 5 },
-      { key: 'dismantle', title: 'Король Разборок', desc: '+20% к выручке от продажи снятых ништяков', maxLevel: 5 },
+      { key: 'dismantle', title: 'Король Разборок', desc: '+20% к выручке от продажи снятых деталей', maxLevel: 5 },
       { key: 'garage_boss', title: 'Шеф Гаража', desc: '+15% за ранг к оплате сервисных заказов и -1 ⚡ за ранг на ремонт', maxLevel: 5 },
       { key: 'auctioneer', title: 'Аукционист', desc: 'Скидка -5% за ранг на победную ставку в гаражах и -3% за ранг на взнос в контейнерах (до -15%); в контейнерах — +2% за ранг к шансу джекпота', maxLevel: 5 },
     ];
@@ -7124,29 +7124,29 @@
         minFloorPct: 0.92,
         allowedCategories: ['budget'],
         maxPrice: 250000,
-        desc: '«Продаю ласточку. Стояла в сухом кирпичном гараже, зимой соли не видела. Пробег родной, отдаю с советской книжкой по ремонту и запаской.»',
+        desc: 'Аккуратный автомобиль из сухого гаража. Пробег родной, есть книжка по ремонту и запаска.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
-        type: 'Студент / Молодой пацан',
-        name: 'Тёма Суетолог',
+        type: 'Студент',
+        name: 'Артём Соколов',
         maxPatience: 5,
         stubbornness: 40,
         minFloorPct: 0.85,
         allowedCategories: ['budget', 'comfort', 'sport'],
         maxPrice: 650000,
-        desc: '«Бодрый аппарат на каждый день! Музыка играет нормально, глушак прямоток, отдаю срочно, нужны деньги на сессию. Торг чисто на бензин.»',
+        desc: 'Машина на каждый день, продаю срочно: нужны деньги на учёбу.',
         tricks: { twistedOdo: true, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
         type: 'Таксист-арендатор',
-        name: 'Равшан',
+        name: 'Роман',
         maxPatience: 4,
         stubbornness: 50,
         minFloorPct: 0.86,
         allowedCategories: ['budget', 'comfort'],
         maxPrice: 800000,
-        desc: '«Машина в рабочем состоянии, газ/бензин, все расходники менялись вовремя каждые 8 тысяч. Сел и зарабатывай. Шашка в подарок.»',
+        desc: 'Рабочая машина: газ и бензин, расходники менялись вовремя. Сел и поехал.',
         tricks: { twistedOdo: true, erasedErrors: true, hiddenFoam: false, maskedSRS: false }
       },
       {
@@ -7157,7 +7157,7 @@
         minFloorPct: 0.89,
         allowedCategories: ['budget', 'comfort', 'premium'],
         maxPrice: 1500000,
-        desc: '«Любимая машинка, ездила дом-работа-фитнес. В салоне не курили, масло поменяно недавно. Есть пара царапин на бампере от бордюра.»',
+        desc: 'Ездила на работу и в спортзал, салон чистый. Есть пара царапин на бампере.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
@@ -7168,7 +7168,7 @@
         minFloorPct: 0.90,
         allowedCategories: ['comfort', 'business', 'premium'],
         maxPrice: 1800000,
-        desc: '«Семейный автомобиль, возил рассаду и детей на дачу. Стоит фаркоп, багажник вместительный, резина свежая. Продаю в связи с ремонтом.»',
+        desc: 'Семейный автомобиль: фаркоп, большой багажник, свежая резина.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
@@ -7179,40 +7179,40 @@
         minFloorPct: 0.91,
         allowedCategories: ['business', 'premium', 'luxury'],
         minPrice: 900000,
-        desc: '«Автомобиль куплен новым у официального дилера, один владелец. Сервисная книжка со всеми отметками, только оригинальное ТО.»',
+        desc: 'Куплен у официального дилера, один владелец, полная сервисная история.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
-        type: 'Мажор / Сын чиновника',
-        name: 'Влад Папин',
+        type: 'Любитель спорткаров',
+        name: 'Владимир Лебедев',
         maxPatience: 5,
         stubbornness: 35,
         minFloorPct: 0.83,
         allowedCategories: ['sport', 'luxury'],
         minPrice: 1800000,
-        desc: '«Машина выходного дня, дарит нереальные эмоции. Цвет космос, выхлоп отстреливает. Продаю в связи с заказом новой модели из Дубая.»',
+        desc: 'Спортивный автомобиль выходного дня, ухоженный. Продаю после покупки нового.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
         type: 'Дрифтер / Тюнер',
-        name: 'Гоша Корч',
+        name: 'Григорий Ковалёв',
         maxPatience: 4,
         stubbornness: 55,
         minFloorPct: 0.87,
         allowedCategories: ['comfort', 'sport'],
         maxPrice: 2200000,
-        desc: '«Спек-лист: койловеры, заварка, выворот, выхлоп 76мм. Едет боком по сухому на ура. Торг чисто реальному ценителю у капота.»',
+        desc: 'Подготовлен к дрифту: доработанная подвеска и выхлоп. Всё описано в объявлении.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
-        type: 'Вахтовик с севера',
-        name: 'Михалыч',
+        type: 'Внедорожный турист',
+        name: 'Алексей Морозов',
         maxPatience: 4,
         stubbornness: 62,
         minFloorPct: 0.89,
         allowedCategories: ['premium'],
         minPrice: 800000,
-        desc: '«Надёжный танк для охоты и тайги. Проедет везде. Все узлы прошприцованы, раздатка и мосты работают как швейцарские часы.»',
+        desc: 'Надёжный внедорожник для охоты и тайги, обслужен и готов к дороге.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       },
       {
@@ -7222,17 +7222,17 @@
         stubbornness: 88,
         minFloorPct: 0.92,
         allowedCategories: ['budget', 'comfort', 'business', 'premium', 'sport', 'luxury'],
-        desc: '«Не бита, не крашена, дедушка за хлебом по воскресеньям ездил. Состояние близко к идеалу. Свои цены не предлагать, рынок знаю.»',
+        desc: 'Автомобиль в хорошем состоянии. Недостатки скрывать не буду.',
         tricks: { twistedOdo: true, erasedErrors: true, hiddenFoam: true, maskedSRS: true }
       },
       {
         type: 'Срочник (Ипотека / Долги)',
-        name: 'Артем',
+        name: 'Денис',
         maxPatience: 4,
         stubbornness: 30,
         minFloorPct: 0.82,
         allowedCategories: ['budget', 'comfort', 'business', 'premium', 'sport', 'luxury'],
-        desc: '«Срочная продажа из-за закрытия ипотеки/долгов. Отдам за наличку прямо сегодня со скидкой, документы на руках без залогов.»',
+        desc: 'Срочная продажа из-за кредита. Отдам сегодня за наличные, документы на руках.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false, hasPledge: true }
       }
     ];
@@ -10483,7 +10483,7 @@
           tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
         },
         patience: 5,
-        description: 'Дедушкина ласточка! Всю жизнь простояла в сухом гараже на колодках. Заводской окрас, родной хром, запах советского дерматина в салоне. Ни грамма шпаклёвки!',
+        description: 'Автомобиль из сухого гаража: заводской окрас, родной хром, салон в хорошем состоянии.',
         specialTag: 'Капсула времени',
         isCapsule: true,
         paint: {
@@ -12877,11 +12877,11 @@
     function getSellerTacticAdvice(car) {
       const arch = String(car?.seller?.type || '').toLowerCase();
       const hard = (Number(car?.seller?.stubbornness) || 50) > 60;
-      if (arch.includes('дед')) return 'Консерватор: без технических терминов, вежливо про возраст и «заберу сегодня за наличные». Реальный коридор −7…−12%.';
-      if (arch.includes('сроч')) return 'Срочно нужны деньги: скидывает быстро при виде покупателя с наличными. Первый шаг — сразу −15%.';
-      if (arch.includes('девушк')) return 'Косметика и салон решают: вежливо и уверенно, без давления. Торг умеренный −5…−8%.';
-      if (hard) return 'Знает цену каждой детали: аргументируйте только реальными дефектами кузова и ЭБУ, иначе прервёт переговоры. Коридор −3…−5%.';
-      return 'Готов обсуждать цену: указывайте на дефекты подвески, ЛКП и данные диагностики. Коридор −8…−10%.';
+      if (arch.includes('дед')) return 'Консерватор: вежливо, наличные сегодня. Торг −7…−12%.';
+      if (arch.includes('сроч')) return 'Нужны деньги: сразу предлагайте −15%.';
+      if (arch.includes('девушк')) return 'Важны салон и уход: торг −5…−8%.';
+      if (hard) return 'Знает цену деталям: только реальные дефекты кузова и диагностики. Торг −3…−5%.';
+      return 'Торгуйтесь по дефектам кузова и диагностики. Торг −8…−10%.';
     }
 
     // Мягкий (психологический) и абсолютный пол продавца — та же база, что в торге.
@@ -12997,7 +12997,7 @@
       if (!risks.length) risks.push('В известных данных явных дефектов нет — перед сделкой промерьте кузов и проверьте ЭБУ');
 
       const argNames = unusedArgs.slice(0, 4).map((g) => g.name).join(', ');
-      const tacticAdvice = `${getSellerTacticAdvice(car)}${argNames ? ` Остались аргументы: ${argNames}.` : ' Аргументы исчерпаны — давить можно только суммой.'}`;
+      const tacticAdvice = `${getSellerTacticAdvice(car)}${argNames ? ` Остались аргументы: ${argNames}.` : ' Аргументы исчерпаны — предлагайте цену.'}`;
 
       return {
         tacticAdvice,
@@ -13068,33 +13068,36 @@
         <div className="p-2.5 sm:p-3 bg-slate-900 border-t border-slate-800 flex flex-col gap-2 shrink-0">
           {/* Компактные кнопки торга: один ряд без горизонтальной прокрутки */}
           {!busy && currentPrice > 0 && (
-            <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+            <div className="space-y-1">
+              <div className="text-[9px] font-bold text-slate-400 px-1">Предложить продавцу:</div>
+              <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
               <button
                 type="button"
                 title="Предложить на 5% ниже"
-                onClick={() => onSendMessage(`Предлагаю ${Math.round(currentPrice * 0.95).toLocaleString()} ₽ наличными прямо сейчас!`)}
+                onClick={() => onSendMessage(`Предлагаю ${Math.round(currentPrice * 0.95).toLocaleString()} ₽ наличными, заберу сегодня.`)}
                 className="py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 active:scale-95 transition"
               >
-                Нал −5%
+                −5%
               </button>
               <button
                 type="button"
                 title="Предложить на 10% ниже"
-                onClick={() => onSendMessage(`Давай по-братски за ${Math.round(currentPrice * 0.90).toLocaleString()} ₽?`)}
+                onClick={() => onSendMessage(`Предлагаю ${Math.round(currentPrice * 0.90).toLocaleString()} ₽ наличными, заберу сегодня.`)}
                 className="py-1.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 active:scale-95 transition"
               >
-                Брат −10%
+                −10%
               </button>
               <button
                 type="button"
                 title="Предложить на 15% ниже"
-                onClick={() => onSendMessage(`Край в руки заберу за ${Math.round(currentPrice * 0.85).toLocaleString()} ₽!`)}
+                onClick={() => onSendMessage(`Предлагаю ${Math.round(currentPrice * 0.85).toLocaleString()} ₽ наличными, заберу сегодня.`)}
                 data-ftue-target="chat-bargain-15"
                 data-tutorial-target="bargain-action"
                 className="py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-700/60 active:scale-95 transition"
               >
-                Край −15%
+                −15%
               </button>
+              </div>
             </div>
           )}
 
@@ -13130,15 +13133,16 @@
                         data-ftue-target={(g.defects || []).includes('fender_rr') ? 'chat-arg-defect' : undefined}
                         onClick={() => {
                           if (exhausted) return;
-                          const discountPart = g.discount > 0 ? `, тут скидка минимум ${g.discount.toLocaleString()} ₽` : '';
-                          onSendMessage(`Скиньте за дефект (${g.name})${discountPart}!`, g.key);
+                          onSendMessage(`Нашёл дефект: ${g.name}. Прошу скидку.`, g.key);
                           setArgsOpen(false);
                         }}
                         className={`w-full text-left px-2 py-1.5 rounded-lg text-[10px] font-bold border transition ${exhausted ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'} ${badgeColor}`}
                       >
-                        <div className="truncate">{g.name}</div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="truncate">{g.name}</div>
+                          <div className="text-[9px] font-normal opacity-80 shrink-0">{g.discountLabel}</div>
+                        </div>
                         <div className="text-[8px] font-normal opacity-70 line-clamp-2 whitespace-normal break-words">{g.detail}</div>
-                        <div className="text-[9px] font-normal opacity-80">{g.discountLabel}</div>
                       </button>
                     );
                   })}
@@ -13199,7 +13203,7 @@
       const arch = (typeof SELLER_ARCHETYPES !== 'undefined' ? SELLER_ARCHETYPES.find(s => s.type === 'Дедушка-гаражник') : null) || {
         type: 'Дедушка-гаражник', name: 'Иван Сергеевич', maxPatience: 4, stubbornness: 40, minFloorPct: 0.80,
         allowedCategories: ['budget'], maxPrice: 250000,
-        desc: '«Продаю ласточку. Стояла в сухом кирпичном гараже, зимой соли не видела. Пробег родной, отдаю с советской книжкой по ремонту и запаской.»',
+        desc: 'Аккуратный автомобиль из сухого гаража. Пробег родной, есть книжка по ремонту и запаска.',
         tricks: { twistedOdo: false, erasedErrors: false, hiddenFoam: false, maskedSRS: false }
       };
       const year = 1985;
@@ -13270,7 +13274,7 @@
         isClassicCarb: true,
         mechanicalDefect,
         hasCheckEngine: false,
-        description: '«Продаю ласточку. Стояла в сухом кирпичном гараже, зимой соли не видела. Пробег родной, отдаю с советской книжкой по ремонту и запаской.»',
+        description: 'Аккуратный автомобиль из сухого гаража. Пробег родной, есть книжка по ремонту и запаска.',
         year,
         tier: 'budget',
         drive: tmpl.drive,
@@ -13347,99 +13351,99 @@
     const TUTORIAL_STEPS = {
       STEP_1_START: {
         id: 'STEP_1_START',
-        title: 'Шаг 1: Авторынок',
-        text: '«Здорово, перекуп! Начнем с азов. Заходи на Авторынок, присмотрим твою первую ласточку!»',
-        hint: 'Нажмите «АвтоРынок» в нижнем меню',
+        title: 'Шаг 1: Рынок',
+        text: 'Начнём с выбора первой машины.',
+        hint: 'Нажмите «Авто» внизу.',
         targetSelector: '[data-ftue-target="nav-market"], [data-tutorial-target="nav-market"]',
         contextSelector: null,
         dialogPos: 'top'
       },
       STEP_2_MARKET: {
         id: 'STEP_2_MARKET',
-        title: 'Шаг 2: Выбор первого авто',
-        text: '«Не бери кота в мешке! Нашли дедушкин Cheburek 2101. Жми «Осмотр» — проверим кузов и агрегаты толщиномером!»',
-        hint: 'Нажмите «Осмотр» на карточке Cheburek 2101',
+        title: 'Шаг 2: Осмотр',
+        text: 'Проверьте кузов перед покупкой.',
+        hint: 'Нажмите «Осмотр» на карточке.',
         targetSelector: '[data-ftue-target="market-btn-inspect"], [data-tutorial-target="inspect-cheburek"]',
         contextSelector: '[data-ftue-context="tutorial-car-card"]',
         dialogPos: 'below'
       },
       STEP_3_INSPECT: {
         id: 'STEP_3_INSPECT',
-        title: 'Шаг 3: СТО и выбор детали',
-        text: '«Осмотрим кузов на глаз! Выбери заднее правое крыло — проверим, что там под краской!»',
-        hint: 'Нажмите на заднее правое крыло на схеме кузова',
+        title: 'Шаг 3: Кузов',
+        text: 'Выберите заднее правое крыло.',
+        hint: 'Нажмите на крыло на схеме.',
         targetSelector: '[data-ftue-target="part-fender_rr"], [data-tutorial-target="part-fender_rr"]',
         contextSelector: '[data-ftue-context="sto-body-svg"]',
         dialogPos: 'auto'
       },
       STEP_3_PROBE: {
         id: 'STEP_3_PROBE',
-        title: 'Шаг 3: Осмотр детали',
-        text: '«Оцени деталь взглядом: перекрас и шпатлёвка видны невооружённым глазом!»',
-        hint: 'Нажмите «Оценить деталь взглядом»',
+        title: 'Шаг 3: Замер',
+        text: 'Проверьте слой краски.',
+        hint: 'Нажмите «Оценить деталь взглядом».',
         targetSelector: '[data-ftue-target="paint-probe-btn"], [data-tutorial-target="probe-zone"]',
         contextSelector: '[data-ftue-context="paint-probe-modal"]',
         dialogPos: 'top'
       },
       STEP_3_GOTO_CHAT: {
         id: 'STEP_3_GOTO_CHAT',
-        title: 'Шаг 3: Переход к торгу',
-        text: '«Шпатлевка на заднем крыле найдена (580 мкм)! Дед попался. Жми «В чат» — будем сбивать цену у капота!»',
-        hint: 'Нажмите кнопку «В чат» в правом верхнем углу экрана',
+        title: 'Шаг 3: В чат',
+        text: 'На крыле шпатлёвка — обсудите цену.',
+        hint: 'Нажмите «В чат» справа вверху.',
         targetSelector: '[data-ftue-target="inspect-goto-chat"], [data-tutorial-target="goto-chat-btn"]',
         contextSelector: null,
         dialogPos: 'below'
       },
       STEP_4_ARGUMENT: {
         id: 'STEP_4_ARGUMENT',
-        title: 'Шаг 4: Аргумент по кузову',
-        text: '«Предъяви деду найденную шпатлёвку! Жми аргумент по кузову — пусть видит, что перед ним профи!»',
-        hint: 'Нажмите аргумент «Кузов: окрас / шпатлёвка / притёртости» (там шпатлёвка на заднем правом крыле)',
+        title: 'Шаг 4: Аргумент',
+        text: 'Сообщите о шпатлёвке продавцу.',
+        hint: 'Нажмите аргумент «Кузов: …».',
         targetSelector: '[data-ftue-target="chat-arg-defect"]',
         contextSelector: '[data-ftue-context="chat-container"]',
         dialogPos: 'top'
       },
       STEP_4_BARGAIN: {
         id: 'STEP_4_BARGAIN',
-        title: 'Шаг 4: Дожим по цене',
-        text: '«Красава, дед поплыл! Теперь дожми его: жми быстрый аргумент «-15% край», деваться ему некуда!»',
-        hint: 'Нажмите кнопку «-15% край»',
+        title: 'Шаг 4: Цена',
+        text: 'Предложите цену ниже на 15%.',
+        hint: 'Нажмите «−15%» в быстрых кнопках.',
         targetSelector: '[data-ftue-target="chat-bargain-15"], [data-tutorial-target="bargain-action"]',
         contextSelector: '[data-ftue-context="chat-container"]',
         dialogPos: 'top'
       },
       STEP_4_BUY: {
         id: 'STEP_4_BUY',
-        title: 'Шаг 4: Оформление ДКП',
-        text: '«Дед Иван Сергеевич согласился на 49 000 ₽! Жми зеленую кнопку «Купить» — оформляем договор купли-продажи!»',
-        hint: 'Нажмите зеленую кнопку «Купить»',
+        title: 'Шаг 4: Сделка',
+        text: 'Продавец согласился на 49 000 ₽.',
+        hint: 'Нажмите «Купить» и оформите ДКП.',
         targetSelector: '[data-ftue-target="chat-buy-deal"], [data-tutorial-target="buy-deal-btn"]',
         contextSelector: '[data-ftue-context="chat-container"]',
         dialogPos: 'top'
       },
       STEP_5_GARAGE: {
         id: 'STEP_5_GARAGE',
-        title: 'Шаг 5: Реальный Гараж',
-        text: '«Ласточка у нас в гараже! Теперь время сделать кэш: жми «Выставить на продажу», покупатели уже на подходе!»',
-        hint: 'Нажмите кнопку «Выставить на продажу» на карточке Cheburek',
+        title: 'Шаг 5: Гараж',
+        text: 'Автомобиль в гараже — пора продавать.',
+        hint: 'Нажмите «Выставить на продажу».',
         targetSelector: '[data-ftue-target="garage-btn-list"], [data-tutorial-target="garage-list-btn"]',
         contextSelector: '[data-ftue-context="garage-tutorial-card"]',
         dialogPos: 'auto'
       },
       STEP_5_CALL: {
         id: 'STEP_5_CALL',
-        title: 'Шаг 5: Звонок покупателя',
-        text: '«А вот и первый покупатель по объявлению звонит! Отвечай и закрывай сделку!»',
-        hint: 'Примите звонок и продайте автомобиль',
+        title: 'Шаг 5: Звонок',
+        text: 'Покупатель звонит по объявлению.',
+        hint: 'Примите звонок и продайте автомобиль.',
         targetSelector: '[data-ftue-target="tutorial-call-accept"]',
         contextSelector: null,
         dialogPos: 'center'
       },
       STEP_6_FINALE: {
         id: 'STEP_6_FINALE',
-        title: 'Финал: Напутствие Михалыча',
-        text: '«Красава! Ты освоил базу перекупа: подбор, замер кузова толщиномером, торг и продажу!»',
-        hint: 'Прочитайте напутствие и начните игру',
+        title: 'Финал обучения',
+        text: 'Готово: осмотр, торг и первая продажа.',
+        hint: 'Начните игру и продолжайте практику.',
         targetSelector: null,
         contextSelector: null,
         dialogPos: 'center'
@@ -13740,7 +13744,7 @@
                 </span>
                 <h2 className="text-xl font-black text-white mt-2">Напутствие Михалыча</h2>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  «Красава! Ты прошёл полный цикл: нашёл вариант, проверил кузов, сбил цену и закрыл сделку!»
+                  «Готово! Ты проверил автомобиль, предложил цену ниже и продал его.»
                 </p>
                 <button
                   type="button"
@@ -13751,31 +13755,22 @@
                   <span>📖 Справочник перекупа (База знаний)</span>
                   <span className="text-amber-400">↗</span>
                 </button>
+                <details className="mt-2 rounded-xl border border-slate-700/70 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-300">
+                  <summary className="cursor-pointer font-bold text-slate-200">Что означают сокращения?</summary>
+                  <div className="mt-1.5 leading-snug space-y-1">
+                    <div><b>ЛКП</b> — лакокрасочное покрытие кузова.</div>
+                    <div><b>ДКП</b> — договор купли-продажи автомобиля.</div>
+                    <div><b>ЭБУ</b> — электронный блок управления двигателем.</div>
+                  </div>
+                </details>
                 <p className="text-[10px] text-emerald-400/90">
                   Деньги обучения не переносятся — на старте свой капитал.
                 </p>
               </div>
 
-              {/* Блок правил и советов наставника перед реальной игрой (ВМЕСТО НАГРАДЫ) */}
-              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 text-left space-y-2">
-                <div className="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <i className="fa-solid fa-lightbulb"></i>
-                  <span>Главные правила:</span>
-                </div>
-                <div className="space-y-2 text-xs text-slate-300">
-                  <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                    <span className="text-amber-400 shrink-0 font-bold">1.</span>
-                    <span className="leading-snug"><strong>Проверяй ЛКП</strong> — шпатлёвка и разнотон помогают сбить цену.</span>
-                  </div>
-                  <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                    <span className="text-amber-400 shrink-0 font-bold">2.</span>
-                    <span className="leading-snug"><strong>Считай маржу</strong> — прибыль делается в момент покупки.</span>
-                  </div>
-                  <div className="flex items-start gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                    <span className="text-amber-400 shrink-0 font-bold">3.</span>
-                    <span className="leading-snug"><strong>Береги силы</strong> — следи за энергией и спи вовремя.</span>
-                  </div>
-                </div>
+              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-left text-[11px] leading-snug text-slate-300">
+                <i className="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i>
+                <strong className="text-amber-300">Проверяйте автомобиль</strong> до покупки и <strong className="text-amber-300">считайте прибыль</strong> до сделки.
               </div>
 
               <button
@@ -13784,7 +13779,7 @@
                 onClick={() => onComplete()}
                 className="relative w-full py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-2xl text-sm shadow-lg shadow-amber-500/25 active:scale-95 transition flex items-center justify-center gap-2"
               ><WinterSnowCap />
-                <span>В путь! Начать игру</span>
+                <span>Начать игру</span>
                 <i className="fa-solid fa-arrow-right"></i>
               </button>
             </div>
@@ -13814,7 +13809,7 @@
             maxHeight: `${Math.max(120, Math.round(h))}px`, overflowY: 'auto'
           });
 
-          // ВАЖНО: карточка НИКОГДА не должна перекрывать целевую кнопку (иначе тап попадает в карточку — софтлок).
+          // ВАЖНО: карточка НИКОГДА не должна перекрывать целевую кнопку (иначе тап попадает в карточку — блокировка обучения).
           // Поэтому maxHeight жёстко ограничиваем свободной щелью с выбранной стороны.
           if (isTargetBottom) {
             if (aboveH >= 140) return styleTop(minTop, Math.min(cardH, aboveH));
@@ -13995,13 +13990,13 @@
                     <i className="fa-solid fa-triangle-exclamation"></i>
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">Михалыч предупреждает!</h3>
-                    <p className="text-[11px] text-amber-400 font-bold">Опасность для кошелька</p>
+                    <h3 className="text-sm font-black text-white uppercase tracking-wider">Пропустить обучение?</h3>
+                    <p className="text-[11px] text-amber-400 font-bold">Можно вернуться позже</p>
                   </div>
                 </div>
 
                 <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                  «Пропустишь школу — сольёшь весь банк на первом же тотале или распиле! Точно скипнуть практику?»
+                  Обучение можно пройти позже. Пропустить?
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -14014,7 +14009,7 @@
                     }}
                     className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition active:scale-95 border border-slate-700"
                   >
-                    Продолжить
+                    Остаться
                   </button>
                   <button
                     type="button"
@@ -14026,7 +14021,7 @@
                     }}
                     className="relative py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition active:scale-95 shadow-md shadow-rose-950/40"
                   ><WinterSnowCap />
-                    Да, пропустить
+                    Пропустить
                   </button>
                 </div>
               </div>
@@ -14659,7 +14654,7 @@
         icon: 'fa-city',
         badge: 'Столица ⚡',
         badgeColor: 'text-amber-300 bg-amber-950/60 border-amber-500/40',
-        trait: 'Звонки покупателей на +30% быстрее, доступнее запчасти на Европу, но выше риск скрытой коррозии от реагентов и залогов банков.',
+        trait: 'Быстрее звонки и дешевле запчасти, но выше риск скрытых дефектов и залогов.',
         cities: [
           { id: 'msk', name: 'Москва', reg: '777', icon: 'fa-city', desc: 'Крупнейший трафик покупателей и быстрый сбыт' },
           { id: 'podolsk', name: 'Подольск', reg: '50', icon: 'fa-tree-city', desc: 'Гаражная классика и строительные универсалы Подольска' },
@@ -14671,9 +14666,9 @@
         name: 'Дальний Восток',
         shortName: 'Дальний восток',
         icon: 'fa-ship',
-        badge: 'Пруль & JDM 🚢',
+        badge: 'JDM 🚢',
         badgeColor: 'text-fuchsia-300 bg-fuchsia-950/60 border-fuchsia-500/40',
-        trait: 'Культ правого руля, контрактные моторы и JDM на 12-15% дешевле, но есть риски распилов, вваренных планок и фальшивых аукционников.',
+        trait: 'JDM и контрактные запчасти дешевле, но выше риск проблем с документами.',
         cities: [
           { id: 'vld', name: 'Владивосток', reg: '125', icon: 'fa-anchor', desc: 'Морские ворота, Зелёный Угол, культовый JDM' },
           { id: 'khb', name: 'Хабаровск', reg: '27', icon: 'fa-train-subway', desc: 'Континентальный транзитный хаб Дальнего Востока' },
@@ -14687,7 +14682,7 @@
         icon: 'fa-snowflake',
         badge: 'Металл 🛡️',
         badgeColor: 'text-sky-300 bg-sky-950/60 border-sky-500/40',
-        trait: 'Сухой морозный климат (живое железо без соли), высокий спрос на 4x4 и сибирские седаны, но дороже стоят редкие европейские узлы.',
+        trait: 'Крепкие кузова и высокий спрос на 4x4, но редкие европейские запчасти дороже.',
         cities: [
           { id: 'nsk', name: 'Новосибирск', reg: '154', icon: 'fa-city', desc: 'Главный сибирский авторыночный перекресток' },
           { id: 'omsk', name: 'Омск', reg: '55', icon: 'fa-road', desc: 'Дешевле отечественная классика АвтоВАЗа' },
@@ -14701,7 +14696,7 @@
         icon: 'fa-sun',
         badge: 'Тепло ☀️',
         badgeColor: 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40',
-        trait: 'Кузова без капли ржавчины, копеечный ремонт LADA, но покупатели и продавцы дольше и жестче торгуются у капота.',
+        trait: 'Хорошие кузова и недорогой ремонт, но торговаться придётся дольше.',
         cities: [
           { id: 'sam', name: 'Самара', reg: '163', icon: 'fa-car-side', desc: 'Родина АвтоВАЗа, детали за копейки' },
           { id: 'kzn', name: 'Казань', reg: '116', icon: 'fa-mosque', desc: 'Строгий учет в ГИБДД, ухоженные машины' },
@@ -14716,28 +14711,28 @@
         title: 'Механик СТО',
         icon: 'fa-wrench',
         bonusTitle: 'Скидка -20% на ремонт',
-        desc: 'Выгоднее восстанавливать битый хлам и устранять стуки ДВС'
+        desc: 'Ремонт дешевле на 20%.'
       },
       {
         id: 'trader',
-        title: 'Торгаш с рынка',
+        title: 'Переговорщик',
         icon: 'fa-comments-dollar',
         bonusTitle: 'Задаток-бронь −50%',
-        desc: '+5% скидки за каждый аргумент в торге и вдвое дешевле удалённый задаток за лот'
+        desc: 'Аргументы дают +5% скидки, задаток дешевле вдвое.'
       },
       {
         id: 'eye',
         title: 'Сыщик',
         icon: 'fa-magnifying-glass',
         bonusTitle: 'Глаз вместо прибора',
-        desc: '+3% за ранг к ширине зоны замера и +15% за ранг к шансу заметить дефект при промахе — экономия на толщиномере'
+        desc: 'Шире зона замера и выше шанс заметить дефект.'
       },
       {
         id: 'diagnostic',
         title: 'IT-Диагност',
         icon: 'fa-laptop-code',
         bonusTitle: 'Сканер ELM 327 сразу',
-        desc: 'Прибор в инвентаре со старта: чтение кодов ошибок ЭБУ и сброс Check Engine'
+        desc: 'Сканер ELM 327 сразу: чтение ошибок и сброс Check Engine.'
       }
     ];
 
@@ -14745,10 +14740,10 @@
       {
         id: 'hardcore',
         title: '«Заначка студента»',
-        badge: 'Хардкор 💀',
+        badge: 'Сложно 💀',
         badgeClass: 'text-rose-400 bg-rose-950/60 border-rose-500/40',
         cash: 50000,
-        desc: 'Хватает только на уставший Жигуль или древнюю Короллу. Ошибка с арестом приставов ведет к банкротству!'
+        desc: 'Хватит на недорогой автомобиль. Ошибки обойдутся дорого.'
       },
       {
         id: 'standard',
@@ -14756,7 +14751,7 @@
         badge: 'Баланс ⭐',
         badgeClass: 'text-emerald-400 bg-emerald-950/60 border-emerald-500/40',
         cash: 90000,
-        desc: 'Хватает на машину (40k) + толщиномер (45k) + проверку юридических баз ГИБДД без риска софтлока!'
+        desc: 'Хватит на автомобиль, толщиномер и базовые проверки.'
       },
       {
         id: 'investor',
@@ -14765,7 +14760,7 @@
         badgeClass: 'text-amber-400 bg-amber-950/60 border-amber-500/40',
         cash: 150000,
         debt: 40000,
-        desc: 'Вход сразу в класс «Комфорт», но кредит 40 000 ₽ капает 0.8% в день — гасите скорее!'
+        desc: 'Кредит 40 000 ₽: долг растёт на 0,8% в день.'
       }
     ];
 
@@ -14989,6 +14984,17 @@
             </div>
           </div>
 
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-[10px]">
+            <span className="text-slate-400">Город старта</span>
+            <span className="font-bold text-white">{selectedCity.name} <span className="font-mono text-sky-400">[{selectedCity.reg} RUS]</span></span>
+          </div>
+
+          <details className="rounded-2xl border border-slate-800 bg-slate-950/60">
+            <summary className="cursor-pointer px-3 py-2.5 text-[10px] font-bold text-slate-300 flex items-center justify-between">
+              <span>Настроить подробнее: регион, профиль, инвентарь</span>
+              <span className="text-amber-400">▾</span>
+            </summary>
+            <div className="p-3 pt-0 space-y-4">
           {/* 2. Выбор стартового макрорегиона (4 кластера) и домашнего города */}
           <div className="space-y-2">
             <div className="flex justify-between items-center text-[10px]">
@@ -15118,7 +15124,17 @@
             <div className="text-[10px] text-slate-300 bg-slate-950/80 p-2 rounded-xl border border-slate-800/80 leading-snug">
               <strong className="text-amber-300">{selectedSpec.bonusTitle}:</strong> {selectedSpec.desc}
             </div>
+            <details className="rounded-xl border border-slate-800/80 bg-slate-950/80 px-3 py-2 text-[10px] text-slate-300">
+              <summary className="cursor-pointer font-bold text-slate-200">Что означают сокращения?</summary>
+              <div className="mt-1.5 leading-snug space-y-1">
+                <div><b>ЛКП</b> — лакокрасочное покрытие кузова.</div>
+                <div><b>ДКП</b> — договор купли-продажи автомобиля.</div>
+                <div><b>ЭБУ</b> — электронный блок управления двигателем.</div>
+              </div>
+            </details>
           </div>
+            </div>
+          </details>
 
           {/* 4. Стартовый капитал и уровень сложности */}
           <div className="space-y-1.5">
@@ -19242,7 +19258,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             const createdCar = generateGarageAuctionCar(picked.make, picked.model, picked.year, picked.price, picked.desc, 'barn', player.currentCity, finalPrice);
             outcome = {
               type: 'barn',
-              title: '🔧 КОРЧ ПОД ВОССТАНОВЛЕНИЕ',
+              title: '🔧 АВТОМОБИЛЬ ПОД ВОССТАНОВЛЕНИЕ',
               car: createdCar,
               val: picked.price,
               desc: picked.desc,
@@ -19253,7 +19269,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             const lootRoll = Math.random();
             if (lootRoll < 0.22) {
               const motoList = [
-                { name: '«Иж Планета Спорт 350» (Mikuni)', val: 85000 + Math.floor(Math.random() * 8) * 5000, desc: 'Под старым брезентом обнаружен легендарный советский спортбайк-одиночка с японским карбюратором Mikuni! Коллекционер мотоклассики выкупил его прямо у ворот гаражей.' },
+                { name: '«Иж Планета Спорт 350» (Mikuni)', val: 85000 + Math.floor(Math.random() * 8) * 5000, desc: 'Советский спортбайк с японским карбюратором Mikuni. Коллекционер выкупил его у ворот гаражей.' },
                 { name: '«Ява 350 / 638 (Вишнёвка)»', val: 75000 + Math.floor(Math.random() * 6) * 5000, desc: 'Мечта советской молодежи! Чехословацкий хром, родной глянец и документы в бардачке. Байкеры из соседнего бокса забрали аппарат без торга!' },
                 { name: 'Тяжёлый оппозит «Урал М-67» с люлькой', val: 65000 + Math.floor(Math.random() * 6) * 5000, desc: 'Советский вездеход с коляской и ветровым стеклом! Местный фермер перехватил аппарат прямо на погрузке.' },
                 { name: 'Капсульный «Восход-3М» в заводской обрешётке', val: 55000 + Math.floor(Math.random() * 5) * 5000, desc: 'Новый мотоцикл в нераспакованной деревянной таре прямо из 1989 года! Сдан в ретро-музей с хорошей маржой.' }
@@ -19277,7 +19293,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                 title: '📻 ВИНТАЖНЫЙ ЯПОНСКИЙ HI-FI ЗВУК!',
                 cash: hifiVal,
                 val: hifiVal,
-                desc: 'Бокс служил складом японской аппаратуры 80-х: усилитель Sansui, акустика Technics и катушечник Akai GX! Аудиофилы выкупили коллекцию за наличные!',
+                desc: 'Японская аудиотехника 80-х: Sansui, Technics и катушечник Akai GX. Коллекцию выкупили за наличные.',
                 tag: 'Винтажный Hi-Fi',
                 cashLabel: 'Выкуп аудиофилами:'
               };
@@ -19289,7 +19305,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                 title: '⚙️ СКЛАД НЗ ЗАВОДСКИХ ДЕТАЛЕЙ СССР!',
                 cash: partsVal,
                 val: partsVal,
-                desc: 'Полки забиты новыми советскими коленвалами, поршневыми группами и карбюраторами ВАЗ/ГАЗ в солидоле и промасленной бумаге! Мотористы авторынка раскупили оптом!',
+                desc: 'Новые советские коленвалы, поршни и карбюраторы ВАЗ/ГАЗ. Мотористы раскупили оптом.',
                 tag: 'Склад НЗ запчастей',
                 cashLabel: 'Оптовая выручка:'
               };
@@ -19301,7 +19317,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                 title: '🛠️ ПРОФЕССИОНАЛЬНОЕ СТО-ОСНАЩЕНИЕ!',
                 cash: toolsVal,
                 val: toolsVal,
-                desc: 'Внутри оказался готовый комплект автосервиса: гидравлический пресс 20т, тиски 85 кг, полуавтомат и чемоданы инструмента Gedore! Забрали в автосервис на месте.',
+                desc: 'Комплект автосервиса: пресс 20 т, тиски, полуавтомат и инструмент Gedore. Забрали на месте.',
                 tag: 'Гаражное оснащение',
                 cashLabel: 'Выкуп автосервисом:'
               };
@@ -19310,10 +19326,10 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
               outcome = {
                 type: 'treasure',
                 icon: 'fa-solid fa-gem',
-                title: '💎 ДЕДОВСКИЙ ТАЙНИК В СМОТРОВОЙ ЯМЕ!',
+                title: '💎 ТАЙНИК В СМОТРОВОЙ ЯМЕ!',
                 cash: treasureVal,
                 val: treasureVal,
-                desc: 'Под досками смотровой ямы найден железный сейф: золотые червонцы «Сеятель», наградные часы «Командирские» и дореволюционные облигации! Антикварный салон щедро расплатился!',
+                desc: 'В сейфе под смотровой ямой — золотые червонцы, часы «Командирские» и дореволюционные облигации. Антиквар купил всё разом.',
                 tag: 'Антикварный клад',
                 cashLabel: 'Выкуп антикварами:'
               };
@@ -19325,7 +19341,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                 title: '🗑️ ЦВЕТМЕТ И СВИНЦОВЫЕ АККУМУЛЯТОРЫ!',
                 cash: scrapCash,
                 val: scrapCash,
-                desc: 'Машины внутри не оказалось! Зато бокс доверху забит медными радиаторами, кабелями, тисками и свинцовыми аккумуляторами. Всё сдано в пункт приёма!',
+                desc: 'Вместо автомобиля — медь, кабели, тиски и свинцовые аккумуляторы. Всё сдали в приёмку.',
                 tag: 'Сдача в цветмет',
                 cashLabel: 'Выручка за цветмет:'
               };
@@ -21400,42 +21416,50 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
 
         const safeAskingBase = Math.min(asking, analysis.maxAllowedRub || marketInfo.estimate);
 
+        // Совместимость старых сохранений: в rejectedBuyers могли сохраниться прежние отображаемые имена.
+        const BUYER_NAME_ALIASES = {
+          'Артём (Студент)': ['Артём (Студент / Молодой пацан)'],
+          'Пётр Ильич (Дачник)': ['Пётр Ильич (Дедушка-дачник)'],
+          'Роман (Таксист)': ['Джамшут (Таксист-индивидуал)'],
+          'Кирилл (Дрифтер)': ['Кирилл Boomer (Дрифтер / Суетолог)'],
+          'Никита (Любитель спорткаров)': ['Никита (Золотая молодёжь / Мажор)']
+        };
         const buyerArchetypes = [
           {
-            name: 'Артём (Студент / Молодой пацан)',
+            name: 'Артём (Студент)',
             type: 'young',
             maxBudget: 550000,
             allowedCategories: ['budget', 'comfort', 'sport'],
             offer: Math.round(safeAskingBase * 0.92),
             patience: 5,
-            motive: 'Ищет первую пацанскую тачку на последние накопления',
-            preference: 'Музыка, диски, стиль, чтобы басы качали',
-            risk: 'Передумает, если автомобиль окажется скучным стоком',
-            greeting: `«Здорово! Тачка чёткая, диски и саб на месте? Отдашь по-пацански?»`
+            motive: 'Ищет первую машину на накопления.',
+            preference: 'Музыка, диски и выразительный стиль.',
+            risk: 'Передумает, если автомобиль покажется скучным.',
+            greeting: `«Привет! Машина выглядит живо. Диски и музыка на месте?»`
           },
           {
-            name: 'Пётр Ильич (Дедушка-дачник)',
+            name: 'Пётр Ильич (Дачник)',
             type: 'grandpa',
             maxBudget: 350000,
             allowedCategories: ['budget'],
             offer: Math.round(safeAskingBase * 0.93),
             patience: 4,
-            motive: 'Ищет простую неприхотливую машину на дачу',
-            preference: 'Целое железо, отсутствие гнили, простая механика',
-            risk: 'Уйдёт, если заподозрит обман по кузову',
-            greeting: `«Здравствуй, сынок. Ищу себе машинку на дачу ездить. Дно целое, пороги не сгнили? Заберу без спешки, если уступишь пенсионеру.»`
+            motive: 'Ищет простую машину для поездок на дачу.',
+            preference: 'Целый кузов, простая механика.',
+            risk: 'Уйдёт при намёке на скрытую коррозию.',
+            greeting: `«Здравствуйте! Ищу машину для дачи. Кузов целый, пороги не гнилые?»`
           },
           {
-            name: 'Джамшут (Таксист-индивидуал)',
+            name: 'Роман (Таксист)',
             type: 'taxi',
             maxBudget: 750000,
             allowedCategories: ['budget', 'comfort'],
             offer: Math.round(safeAskingBase * 0.88),
             patience: 4,
-            motive: 'Ищет надежную рабочую лошадку под такси',
-            preference: 'Живой мотор и коробка, дешевизна запчастей',
-            risk: 'Будет сильно торговаться за каждую царапину',
-            greeting: `«Салам алейкум, брат! Машина на ходу, масло не жрёт? В такси хочу пустить, давай за наличку сегодня заберу, скинь по-братски!»`
+            motive: 'Ищет надёжный автомобиль для работы в такси.',
+            preference: 'Живые мотор и коробка, доступные запчасти.',
+            risk: 'Будет торговаться за каждую царапину.',
+            greeting: `«Здравствуйте! Машина в рабочем состоянии? Готов забрать сегодня за наличные.»`
           },
           {
             name: 'Мария (Начинающий водитель)',
@@ -21444,10 +21468,10 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             allowedCategories: ['budget', 'comfort'],
             offer: Math.round(safeAskingBase * 0.96),
             patience: 4,
-            motive: 'Хочет первую машинку без скрытых поломок',
+            motive: 'Хочет первую машину без скрытых поломок.',
             preference: 'Чистая история, гидроусилитель, коробка автомат',
             risk: 'Боится криминальных документов и залогов',
-            greeting: `«Здравствуйте! Выбираю себе первую машинку. Очень боюсь скрытых долгов и поломок. Она юридически чистая? Поможете с оформлением?»`
+            greeting: `«Здравствуйте! Выбираю первую машину. Она юридически чистая? Поможете с оформлением?»`
           },
           {
             name: 'Сергей Михалыч (Отец семейства)',
@@ -21457,13 +21481,13 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             allowedCategories: ['comfort', 'business', 'premium'],
             offer: Math.round(safeAskingBase * 0.94),
             patience: 4,
-            motive: 'Покупает безопасный и вместительный авто для семьи',
+            motive: 'Покупает безопасный автомобиль для семьи.',
             preference: 'Надёжность, вместительный багажник, безопасность',
-            risk: 'Откажется от машины с непрозрачным кузовным ремонтом',
+            risk: 'Откажется при скрытом кузовном ремонте.',
             greeting: `«Добрый день! Подбираю надёжный автомобиль для семьи и детей. Главное — чтобы сел и поехал без сюрпризов на трассе.»`
           },
           {
-            name: 'Кирилл Boomer (Дрифтер / Суетолог)',
+            name: 'Кирилл (Дрифтер)',
             type: 'drifter',
             minBudget: 300000,
             maxBudget: 2200000,
@@ -21471,10 +21495,10 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             requiresRwdOrAwd: true,
             offer: Math.round(safeAskingBase * 0.90),
             patience: 4,
-            motive: 'Ищет бодрый задний привод под заварку и суету',
-            preference: 'Живой кузов, RWD, бодрый мотор, стиль',
-            risk: 'Откажется, если кузов пошёл винтом',
-            greeting: `«Здорово! Авто под проект ищется. Кузов не винтом? Боком валит? За наличку готов забрать, если по цене сойдёмся!»`
+            motive: 'Ищет заднеприводный автомобиль под проект.',
+            preference: 'Живой кузов, задний привод, выразительный стиль.',
+            risk: 'Откажется, если кузов повреждён.',
+            greeting: `«Здравствуйте! Ищу авто под проект. Кузов ровный, привод задний?»`
           },
           {
             name: 'Павел (Автоподборщик под ключ)',
@@ -21486,7 +21510,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             motive: 'Покупает для требовательного клиента с проверкой',
             preference: 'Диагностика, замеры ЛКП, честный пробег и сервисная история',
             risk: 'Сразу заметит неподтверждённые обещания',
-            greeting: `«Здравствуйте! Подбираю ${car.fullName} клиенту под ключ. Толщиномер и сканер не испугают? Интересует прозрачная история.»`
+            greeting: `«Здравствуйте! Подбираю ${car.fullName} клиенту. Интересует прозрачная история и диагностика.»`
           },
           {
             name: 'Игорь (Занятой предприниматель)',
@@ -21499,7 +21523,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             motive: 'Нужна комфортная машина для разъездов по делам сегодня',
             preference: 'Скорость сделки, чистые документы и хорошее состояние',
             risk: 'Поторопится, если увидит сомнения',
-            greeting: `«День добрый. Если по документам порядок и готовы к быстрому расчёту у капота без лишней болтовни — готов забрать.»`
+            greeting: `«Добрый день. Если документы в порядке, готов быстро рассчитаться и забрать автомобиль.»`
           },
           {
             name: 'Валерий (Ценитель / Педант)',
@@ -21511,7 +21535,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             motive: 'Ищет ухоженный экземпляр в заводском или идеальном состоянии',
             preference: 'Честность, оригинальные чеки ТО, чистый салон',
             risk: 'Попросит скидку за каждую найденную мелочь',
-            greeting: `«Здравствуйте! Очень понравился ваш ${car.fullName}. Всё ли по кузову и агрегатам действительно соответствует описанию?»`
+            greeting: `«Здравствуйте! Понравился ваш ${car.fullName}. Всё ли соответствует описанию?»`
           },
           {
             name: 'Марат (Региональный перекуп)',
@@ -21521,20 +21545,20 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             motive: 'Перепродаст автомобиль в другом регионе',
             preference: 'Большой запас маржи и быстрый выкуп',
             risk: 'Будет давить на цену и проверять вашу срочность',
-            greeting: `«Салам алейкум! Заберу сегодня твою ${car.fullName} на автовоз в регион. Давай по-братски край по цене!»`
+            greeting: `«Здравствуйте! Заберу сегодня ваш ${car.fullName} на автовоз. Какая минимальная цена?»`
           },
           {
-            name: 'Никита (Золотая молодёжь / Мажор)',
+            name: 'Никита (Любитель спорткаров)',
             type: 'major',
             minBudget: 2500000,
             maxBudget: 70000000,
             allowedCategories: ['sport', 'luxury', 'premium'],
             offer: Math.round(safeAskingBase * 0.97),
             patience: 4,
-            motive: 'Ищет броский суперкар для тусовок и понтов с бюджетом до 70 млн ₽',
-            preference: 'Звук выхлопа, эксклюзивные колеса, дерзкий вид',
-            risk: 'Уйдёт, если машина покажется блеклой',
-            greeting: `«Салют! Аппарат просто пушка, выглядит люто. Если выхлоп звучит как надо и состояние огонь — переведу деньги хоть сейчас.»`
+            motive: 'Ищет спорткар для дорогих выездов.',
+            preference: 'Звук выхлопа, редкие колёса, яркий вид.',
+            risk: 'Уйдёт, если автомобиль покажется скучным.',
+            greeting: `«Добрый день! Автомобиль выглядит ярко. Какая окончательная цена?»`
           },
           {
             name: 'Аркадий Борисович (Солидный инвестор)',
@@ -21544,17 +21568,17 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             allowedCategories: ['business', 'premium', 'luxury'],
             offer: Math.round(safeAskingBase * 0.99),
             patience: 3,
-            motive: 'Обновляет личный представительский автопарк с бюджетом до 75 млн ₽',
+            motive: 'Обновляет личный представительский автопарк.',
             preference: 'Максимальный комфорт, идеальный статус, только оригинальное ТО',
-            risk: 'Категорически не приемлет перекупские уловки и обман',
-            greeting: `«Добрый день. Интересует ваш представительский ${car.fullName}. Если юридически безупречен и обслужен по высшему разряду — мой водитель подъедет на оформление.»`
+            risk: 'Не приемлет скрытых недостатков и обмана.',
+            greeting: `«Добрый день. Интересует ваш ${car.fullName}. Если он юридически чистый и обслужен — водитель подъедет на оформление.»`
           }
         ];
 
         // Filter buyers strictly based on car price and category
         const eligibleBuyers = buyerArchetypes.filter(b => {
           const rejected = Array.isArray(car.rejectedBuyers) ? car.rejectedBuyers : [];
-          if (rejected.includes(b.name)) return false;
+          if (rejected.includes(b.name) || (BUYER_NAME_ALIASES[b.name] || []).some(oldName => rejected.includes(oldName))) return false;
           if (b.minBudget && safeAskingBase < b.minBudget) return false;
           if (b.maxBudget && safeAskingBase > b.maxBudget) return false;
           if (b.allowedCategories && !b.allowedCategories.includes(car.tier)) return false;
@@ -21602,14 +21626,14 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
         if (hasStripped && (selected.type === 'young' || selected.type === 'drifter' || selected.type === 'major' || selected.type === 'clean' || selected.type === 'pro')) {
           const strippedNames = car.strippedMods.map(m => m === 'sub' ? 'сабвуфер' : (m === 'wheels' ? 'литые диски' : 'красивый номер')).join(', ');
           if (selected.type === 'young') {
-            selected.greeting = `«Слышь, а куда ${strippedNames} делись?! В объявлении тачка заряженная висела, а тут ободрыш на штампах! Срезаю ценник до ${buyerOffer.toLocaleString()} ₽ или я пас!»`;
+            selected.greeting = `«Здравствуйте! В объявлении были ${strippedNames}, а сейчас их нет. Предлагаю ${buyerOffer.toLocaleString()} ₽.»`;
           } else if (selected.type === 'clean') {
-            selected.greeting = `«Здравствуйте... Смотрю, с машины скрутили ${strippedNames} и заменили на дешёвку. За разукомплектованный автомобиль платить полную цену не буду. Моё предложение: ${buyerOffer.toLocaleString()} ₽.»`;
+            selected.greeting = `«Здравствуйте. Я заметил, что сняли ${strippedNames}. Предлагаю ${buyerOffer.toLocaleString()} ₽.»`;
           } else if (selected.type === 'pro') {
-            selected.greeting = `«Добрый день. При сопоставлении истории и комплектации обнаружена пропажа доп. оборудования (${strippedNames}). Снижаю ставку до ${buyerOffer.toLocaleString()} ₽ в счёт разукомплектации.»`;
+            selected.greeting = `«Здравствуйте. В комплектации не хватает: ${strippedNames}. Предлагаю ${buyerOffer.toLocaleString()} ₽.»`;
           }
         } else if (selected.type === 'young') {
-          selected.greeting = `«Здорово! Тачка чёткая, диски и саб на месте? Больше ${buyerOffer.toLocaleString()} ₽ со стипендий не наскребу, отдашь по-пацански?»`;
+          selected.greeting = `«Здравствуйте! Диски и сабвуфер на месте? Больше ${buyerOffer.toLocaleString()} ₽ предложить не могу.»`;
         }
 
         const currentCarPrice = asking || car.customSellingPrice || car.askingPrice || car.currentValue || 100000;
@@ -21629,7 +21653,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           depositAmount: depositAmount,
           logs: [
             selected.greeting,
-              ...(offersDeposit ? [`💬 «Кстати, тачка очень нравится! Готов перевести ${depositAmount.toLocaleString()} ₽ задатка прямо сейчас на П-Банк, если придержишь до завтра!»`] : [])
+              ...(offersDeposit ? [`💬 «Кстати, готов перевести ${depositAmount.toLocaleString()} ₽ задатка сейчас, если придержите автомобиль до завтра.»`] : [])
             ]
         };
         if (nextCallScheduleTimerRef.current) {
@@ -21982,7 +22006,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             if (reservedClaim) currentScandals = appendSaleScandal(currentScandals, reservedClaim);
             addBankRecord('income', `Выкуп забронированного авто: ${sale.car.fullName} (${sale.car.reservedBuyer || 'покупатель'}, ночь в пути, день ${nightDay})`, roundPrice(Math.max(0, grossOffer - reservedDeposit)), 'car_sale');
             if ((Number(sale.accounting.eggBonus) || 0) > 0) {
-              addBankRecord('income', `Продажа ништяка: ${sale.car.easterEgg?.title || 'ништяк'}`, sale.accounting.eggBonus, 'other');
+              addBankRecord('income', `Продажа допоборудования: ${sale.car.easterEgg?.title || 'допоборудование'}`, sale.accounting.eggBonus, 'other');
             }
             summary.reservedSold += 1;
             nightReservedProceeds += Number(sale.accounting.finalPayment) || 0;
@@ -22221,7 +22245,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           }
           addBankRecord('income', `Выкуп забронированного авто: ${sale.car.fullName} (${sale.car.reservedBuyer || 'покупатель'})`, sale.saleBankPart, 'car_sale');
           if ((Number(sale.accounting.eggBonus) || 0) > 0) {
-            addBankRecord('income', `Продажа ништяка: ${sale.car.easterEgg?.title || 'ништяк'}`, sale.accounting.eggBonus, 'other');
+            addBankRecord('income', `Продажа допоборудования: ${sale.car.easterEgg?.title || 'допоборудование'}`, sale.accounting.eggBonus, 'other');
           }
           showPush('🎉 БРОНЬ ЗАКРЫТА!', `${sale.car.reservedBuyer || 'Покупатель'} забрал «${sale.car.fullName}», доплатив остаток ${(Number(sale.accounting.finalPayment) || 0).toLocaleString('ru-RU')} ₽!`);
         });
@@ -25412,7 +25436,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           }
           return c;
         }));
-        showPush('Ништяк продан!', `Выручено +${finalIncome.toLocaleString()} ₽ наличными!`);
+        showPush('Допоборудование продано!', `Выручено +${finalIncome.toLocaleString()} ₽ наличными!`);
       };
 
       const applyProCodingImpl = (carId) => {
@@ -26598,7 +26622,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             } else if (buyer.type === 'clean') {
               reply = '«Держать цену за разукомплектованный автомобиль? Это просто несерьёзно, у меня пропадает интерес.»';
             } else {
-              reply = '«Факты налицо: сняли ништяки — получайте обоснованный дисконт, торговаться вверх здесь бессмысленно.»';
+              reply = '«Сняли допоборудование — за это и скидка. Торговаться вверх смысла нет.»';
             }
           } else {
             const hasMods = car.mods?.hasSub || car.mods?.hasWheels || car.mods?.hasCoolPlate;
@@ -26994,15 +27018,15 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'poputka',
               type: 'breakdown',
-              title: '🛠️ Поломка на трассе!',
+              title: '🛠️ Поломка в пути',
               icon: 'fa-triangle-exclamation',
               color: 'amber',
-              text: 'У старенькой попутки на глухой трассе выбило ступичный подшипник и разорвало колесо. Водитель полез за запаской и домкратом. Потеряно ещё +2.5 часа времени!',
-              actionLabel: 'Помочь с ремонтом (+2.5 ч)',
+              text: 'У попутки сломалось колесо. Помогите с ремонтом — потеряете 2,5 часа.',
+              actionLabel: 'Помочь с ремонтом (+2,5 ч)',
               onAction: () => {
                 setTravelState(prev => prev ? { ...prev, pendingTimeMinutes: (prev.pendingTimeMinutes || 840) + 150 } : prev);
                 sfx.playBuzzer?.();
-                showPush('Задержка в пути', 'Потеряно +2.5 часа игрового времени из-за ремонта колеса.');
+                showPush('Задержка в пути', 'Потеряно 2,5 часа игрового времени.');
                 setActiveTravelEvent(null);
               }
             });
@@ -27010,10 +27034,10 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'poputka',
               type: 'capsule',
-              title: '📦 Дедова капсула времени!',
+              title: '📦 Найден редкий автомобиль',
               icon: 'fa-gift',
               color: 'emerald',
-              text: `Попутчик Виталий на соседнем кресле проговаривается: «Еду в г. ${targetCity} продавать дедову ласточку из сухого гаража. 1988 год, пробег 14 000 км, муха не сидела! В интернет ещё не выкладывал...» Вы договариваетесь на первоочередной осмотр!`,
+              text: `Попутчик продаёт редкий автомобиль 1988 года из сухого гаража. В г. ${targetCity} его можно осмотреть первым.`,
               actionLabel: 'Открыть скрытый лот',
               onAction: () => {
                 const capsule = generateTimeCapsuleCar(targetCity);
@@ -27028,16 +27052,16 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'poputka',
               type: 'dps',
-              title: '👮 Засада ДПС на трассе!',
+              title: '👮 Проверка ДПС',
               icon: 'fa-shield-halved',
               color: 'rose',
-              text: 'Сотрудники ДПС остановили попутку за превышение скорости и просроченную страховку. Чтобы не куковать на обочине, пассажиры скинулись водителю на штраф и бензин (-1 500 ₽).',
-              actionLabel: 'Скинуться на штраф (-1 500 ₽)',
+              text: 'Инспекторы остановили попутку. Чтобы не ждать на обочине, пассажиры скидываются на штраф: −1 500 ₽.',
+              actionLabel: 'Оплатить штраф (−1 500 ₽)',
               onAction: () => {
                 setPlayer(p => chargeCashOrDebt(p, 1500));
                 addBankRecord('expense', 'Засада ДПС на трассе (штраф и бензин)', 1500, 'tickets');
                 sfx.playTap?.();
-                showPush('Оплата штрафа', 'Списано 1 500 ₽ через П-Банк.');
+                showPush('Оплата штрафа', 'Списано 1 500 ₽.');
                 setActiveTravelEvent(null);
               }
             });
@@ -27048,18 +27072,18 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'train',
               type: 'cards',
-              title: '🃏 Карточный турнир в плацкарте!',
+              title: '🃏 Карточная партия в поезде',
               icon: 'fa-dice',
               color: 'sky',
-              text: 'Соседи по плацкарту — вахтовики с Севера — зовут расписать партию в «Буру». Ставка на кон — 5 000 ₽. Рискнёте наличностью?',
+              text: 'Соседи предлагают сыграть в «Буру». Ставка — 5 000 ₽. Рискнёте?',
               options: [
                 {
-                  label: 'Сыграть партию (Ставка 5 000 ₽)',
+                  label: 'Сыграть (5 000 ₽)',
                   danger: false,
                   handler: () => {
                     if (!tryAcquireActionLock(400)) return;
                     if (player.cash < 5000) {
-                      showPush('Мало налички', 'Нужно минимум 5 000 ₽ для участия!');
+                      showPush('Мало денег', 'Нужно минимум 5 000 ₽ для участия.');
                       return;
                     }
                     const win = Math.random() < 0.65;
@@ -27069,18 +27093,18 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       addBankRecord('income', 'Выигрыш в карты у вахтовиков в поезде', prize, 'other');
                       addBankRecord('expense', 'Ставка в карты (поезд)', 5000, 'other');
                       sfx.playCash?.();
-                      showPush('Победа в карты!', `Вы обыграли вахтовиков и сорвали куш +${prize.toLocaleString()} ₽ (ставка 5 000 ₽)!`);
+                      showPush('Победа в карты', `Выигрыш: +${prize.toLocaleString()} ₽ (ставка 5 000 ₽).`);
                     } else {
                       setPlayer(p => ({ ...p, cash: Math.max(0, p.cash - 5000) }));
                       addBankRecord('expense', 'Проигрыш в карты в поезде', 5000, 'other');
                       sfx.playBuzzer?.();
-                      showPush('Проигрыш', 'Вахтовики оказались опытными игроками (-5 000 ₽).');
+                      showPush('Проигрыш', 'Ставка проиграна: −5 000 ₽.');
                     }
                     setActiveTravelEvent(null);
                   }
                 },
                 {
-                  label: 'Вежливо отказаться (Пить чай)',
+                  label: 'Отказаться и пить чай',
                   secondary: true,
                   handler: () => {
                     // Покой в купе
@@ -27093,11 +27117,11 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'train',
               type: 'trucker',
-              title: '☕ Беседа с опытным дальнобойщиком!',
+              title: '☕ Совет дальнобойщика',
               icon: 'fa-truck',
               color: 'amber',
-              text: 'За чаем в вагоне-ресторане бывалый дальнобойщик делится профессиональными хитростями: как на слух ловить детонацию и мгновенно определять перекрашенные проёмы.',
-              actionLabel: 'Получить ценный опыт (+1 к навыку)',
+              text: 'Опытный водитель объясняет, как замечать перекрашенные кузова и проблемы двигателя.',
+              actionLabel: 'Получить опыт (+1 к навыку)',
               onAction: () => {
                 const buffType = 'eye_boost'; // Неработающий mechanic_boost больше не попадает в пул наград.
                 const buffTitle = buffType === 'eye_boost' ? '«Глаз-алмаз» (+1)' : '«Механик» (+1)';
@@ -27109,7 +27133,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                   inspectionsLeft: 3
                 });
                 sfx.playSuccess?.();
-                showPush('Бафф получен!', `Вы получили бонус ${buffTitle} на следующие 24 часа!`);
+                showPush('Бонус получен', `${buffTitle}: +1 к навыку на 24 часа.`);
                 setActiveTravelEvent(null);
               }
             });
@@ -27124,17 +27148,17 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'plane',
               type: 'vip_auction',
-              title: '✈️ Бортовой журнал «Авиа-Люкс»!',
+              title: '✈️ Закрытый аукцион',
               icon: 'fa-book-open',
               color: 'indigo',
-              text: `В глянцевом бортовом журнале бизнес-класса опубликован анонс закрытого аукциона в г. ${targetCity}: выставлен премиальный спорткар с чистейшей историей по ликвидационной цене!`,
+              text: `В журнале бизнес-класса есть предложение: премиальный спорткар с закрытого аукциона в г. ${targetCity}.`,
               actionLabel: 'Открыть VIP-аукцион',
               onAction: () => {
                 const vipCar = generateAviationLuxuryCar(targetCity);
                 setMarketCars(prev => [vipCar, ...prev]);
                 setPlayer(p => ({ ...p, roadLootDays: { ...(p.roadLootDays || {}), vip: eventDay } }));
                 sfx.playSuccess?.();
-                showPush('VIP-лот открыт!', `В г. ${targetCity} появился закрытый аукционный лот: ${vipCar.fullName}!`);
+                showPush('VIP-лот открыт', `В г. ${targetCity} добавлен ${vipCar.fullName}.`);
                 setActiveTravelEvent(null);
               }
             });
@@ -27142,21 +27166,21 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             setActiveTravelEvent({
               mode: 'plane',
               type: 'image_boost',
-              title: '👔 Имидж бизнес-класса!',
+              title: '👔 Деловой вид',
               icon: 'fa-user-tie',
               color: 'purple',
-              text: 'Скоростной перелёт, свежий эспрессо и безупречный вид. Вы прибываете солидным покупателем (+1 ход терпения у первого продавца и максимальная точность приборов)!',
-              actionLabel: 'Принять бафф «Свежий вид»',
+              text: 'Перелёт прошёл спокойно. Первый продавец терпеливее, а приборы точнее.',
+              actionLabel: 'Принять бонус «Свежий вид»',
               onAction: () => {
                 setTravelBuff({
                   type: 'fresh_look',
-                  label: 'Свежий вид (+1 терпение продавца, идеальная точность)',
-                  desc: 'Первый продавец в новом городе имеет +1 терпение, зелёная зона толщиномера расширена.',
+                  label: 'Свежий вид (+1 терпение, точная диагностика)',
+                  desc: '+1 терпение первого продавца; шире зелёная зона толщиномера.',
                   inspectionsLeft: 1,
                   expiresDay: player.day + 1
                 });
                 sfx.playSuccess?.();
-                showPush('Бафф «Свежий вид»!', '+1 к терпению первого продавца и расширенная зона толщиномера.');
+                showPush('Бонус «Свежий вид»', '+1 терпение первого продавца, шире зелёная зона толщиномера.');
                 setActiveTravelEvent(null);
               }
             });
@@ -27743,19 +27767,19 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           if (activeCar?.id === 'car_tutorial_cheburek') {
             if (tutorialStep === 'STEP_4_ARGUMENT') {
               if (!defectArgKey) {
-                reply = '«Ты сначала дефект покажи, а потом цену проси! Открой аргументы по дефектам и нажми на кузовной косяк.»';
+                reply = 'Сначала откройте аргументы по дефектам и выберите пункт про кузов.';
               } else {
                 updatedAgreedPrice = 55000;
-                reply = '«Ох, сынок... Заметил всё-таки шпаклю на заднем крыле! Было дело, у деда в гараже ворота задел. Ладно, уступлю до 55 000 ₽!»';
+                reply = 'Вижу, заднее крыло действительно перекрашено. Уступлю до 55 000 ₽.';
                 setTutorialStep('STEP_4_BARGAIN');
               }
             } else if (tutorialStep === 'STEP_4_BARGAIN') {
               updatedAgreedPrice = 49000;
-              reply = 'Ладно, внучок, убедил! Дед Иван не жадный. За 49 000 ₽ по рукам, забирай ласточку!';
+              reply = 'Хорошо, убедили. Отдам за 49 000 ₽.';
               setTutorialStep('STEP_4_BUY');
             } else {
               updatedAgreedPrice = 49000;
-              reply = 'Ладно, внучок, убедил! Дед Иван не жадный. За 49 000 ₽ по рукам, забирай ласточку!';
+              reply = 'Хорошо, убедили. Отдам за 49 000 ₽.';
             }
           } else if (isDealAgree) {
             reply = `Договорились! Финальная цена: ${updatedAgreedPrice.toLocaleString()} ₽. Оформляем ДКП! Жмите кнопку «Купить».`;
@@ -28114,6 +28138,19 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             checkAchievements('shark_bargain', discountPct);
           }
 
+          if (!isBlockedNow) {
+            // Короткий ответ продавца: сначала итоговая цена, затем одна реплика характера.
+            let character = String(reply || '').replace(/\s+/g, ' ').trim();
+            character = character
+              .replace(/косяков/g, 'дефектов').replace(/косяки/g, 'дефекты').replace(/косяк/g, 'дефект')
+              .replace(/попадосом/g, 'ремонтом').replace(/попадос/g, 'серьёзный ремонт')
+              .replace(/Чё/g, 'Что').replace(/чё/g, 'что')
+              .replace(/ласточку/g, 'автомобиль').replace(/ласточка/g, 'автомобиль');
+            const firstSentence = (character.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/) || [character])[0].trim();
+            const shortCharacter = firstSentence.length > 92 ? firstSentence.slice(0, 89).trimEnd() + '…' : firstSentence;
+            reply = `Цена: ${updatedAgreedPrice.toLocaleString()} ₽. ${shortCharacter}`;
+          }
+
           const updatedMsgs = [...(liveCar.chatMessages || []), { sender: 'seller', text: reply, time: `${player.hour}:${String(player.minute).padStart(2, '0')}` }];
           // Использованный аргумент остаётся израсходованным (в т.ч. при отказе на дне):
           // возврат аргумента позволял бесконечно повторять одну и ту же фразу.
@@ -28390,8 +28427,8 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
 
         addBankRecord('income', `Продажа автомобиля: ${car.fullName}`, finalSafeOffer, 'car_sale');
         if (eggBonus > 0) {
-          addBankRecord('income', `Продажа ништяка: ${car.easterEgg.title}`, eggBonus, 'other');
-          showPush('🎁 Ништяк продан!', `${car.easterEgg.title} принес +${eggBonus.toLocaleString()} ₽!`);
+          addBankRecord('income', `Продажа допоборудования: ${car.easterEgg.title}`, eggBonus, 'other');
+          showPush('🎁 Допоборудование продано!', `${car.easterEgg.title} принес +${eggBonus.toLocaleString()} ₽!`);
         }
         addXP((DEAL_XP_BY_TIER[car.tier] || 40)
           + Math.min(60, Math.round((Number(finalPrice) || 0) / 25000))
@@ -31657,7 +31694,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       </div>
                       {incomingCall.car.easterEgg && (
                         <div className="flex justify-between text-emerald-300 font-bold">
-                          <span>Ништяк в подарок:</span>
+                          <span>Допоборудование в подарок:</span>
                           <span className="truncate max-w-[200px]">+{getPerkBonusValue(incomingCall.car, incomingCall.car.easterEgg).toLocaleString()} ₽</span>
                         </div>
                       )}
@@ -32741,7 +32778,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                                 <CarVector car={car} svg={car.svg} color={car.color} className="w-full h-full drop-shadow-md" />
                                 {isInspected && hasCoolMods && (
                                   <div className="absolute top-2 right-2 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[8px] font-bold px-1.5 py-0.5 rounded-full">
-                                    ⭐ Ништяки
+                                    ⭐ Допоборудование
                                   </div>
                                 )}
                               </div>
@@ -32964,7 +33001,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                                 )}
                                 {(isSelectedCarInspected && (selectedCar.mods?.hasWheels || selectedCar.mods?.hasSub || selectedCar.mods?.hasCoolPlate)) && (
                                   <div className="bg-indigo-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
-                                    <i className="fa-solid fa-gem"></i> ⭐ Редкие ништяки
+                                    <i className="fa-solid fa-gem"></i> ⭐ Редкое допоборудование
                                   </div>
                                 )}
                               </div>
@@ -33005,7 +33042,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                                   <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-bold">
                                     <i className="fa-solid fa-toolbox"></i>
                                   </div>
-                                  <h4 className="text-sm font-black text-white">Допы и ништяки к снятию</h4>
+                                  <h4 className="text-sm font-black text-white">Допоборудование и снятые детали</h4>
                                 </div>
                                 {isSelectedCarInspected && (
                                   <span className="text-[10px] text-slate-400">Снятие в гараже</span>
@@ -33047,7 +33084,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                                   </div>
 
                                   <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-amber-300">Ориентировочная выручка со снятия ништяков:</span>
+                                    <span className="text-[11px] font-bold text-amber-300">Ориентировочная выручка со снятия деталей:</span>
                                     <span className="text-sm font-black font-mono text-amber-400">+{totalModsVal.toLocaleString()} ₽</span>
                                   </div>
                                 </>
@@ -33422,43 +33459,54 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                           <div className="text-indigo-300 font-bold flex items-center gap-1 text-[11px]">
                             <i className="fa-solid fa-robot"></i> Стратегия ИИ-Автоэксперта
                           </div>
-                          <div className="text-slate-200 text-[11px] leading-relaxed">{aiAdvisorData.tacticAdvice}</div>
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-indigo-800/60">
+                          <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-indigo-800/60">
                             <div>
-                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Реальный порог входа</div>
+                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Цель покупки</div>
                               <div className="font-mono font-black text-amber-300">{aiAdvisorData.targetBuyPrice.toLocaleString()} ₽</div>
                             </div>
                             <div>
-                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Чистая прибыль (оценка)</div>
+                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Ожидаемая продажа</div>
+                              <div className="font-mono font-black text-sky-300">{aiAdvisorData.expectedSale.toLocaleString()} ₽</div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Чистая прибыль</div>
                               <div className={`font-mono font-black ${aiAdvisorData.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                 {aiAdvisorData.netProfit >= 0 ? '+' : '−'}{Math.abs(aiAdvisorData.netProfit).toLocaleString()} ₽
                               </div>
                             </div>
-                            <div>
-                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Пол продавца</div>
-                              <div className="font-mono text-slate-300">{aiAdvisorData.softFloor.toLocaleString()} ₽ <span className="text-slate-500">· абс. {aiAdvisorData.absoluteFloor.toLocaleString()}</span></div>
-                            </div>
-                            <div>
-                              <div className="text-[9px] uppercase font-bold text-indigo-400/80">Ремонт по дефектам</div>
-                              <div className="font-mono text-rose-300">~{aiAdvisorData.repairEstimate.toLocaleString()} ₽</div>
-                            </div>
                           </div>
-                          <div className="text-[9px] text-slate-400 leading-snug">
-                            Оценка сбыта {aiAdvisorData.expectedSale.toLocaleString()} ₽ (свежая рыночная оценка с дисконтом тира). Если отработать оставшиеся аргументы ({aiAdvisorData.unusedCount}), цена может упасть ещё на ~{aiAdvisorData.potentialDiscount.toLocaleString()} ₽.
-                          </div>
-                          {aiAdvisorData.risks?.length > 0 && (
-                            <div className="pt-1.5 border-t border-indigo-800/60 space-y-1">
-                              <div className="text-[10px] font-bold text-rose-300 flex items-center gap-1">
-                                <i className="fa-solid fa-triangle-exclamation"></i> Риски и аргументы
+                          <div className="text-slate-200 text-[11px] leading-relaxed">{aiAdvisorData.tacticAdvice}</div>
+                          <details className="pt-1.5 border-t border-indigo-800/60">
+                            <summary className="cursor-pointer text-[10px] font-bold text-indigo-300">
+                              Подробнее: пол продавца, ремонт и риски
+                            </summary>
+                            <div className="grid grid-cols-2 gap-2 pt-2">
+                              <div>
+                                <div className="text-[9px] uppercase font-bold text-indigo-400/80">Пол продавца</div>
+                                <div className="font-mono text-slate-300">{aiAdvisorData.softFloor.toLocaleString()} ₽ <span className="text-slate-500">· абс. {aiAdvisorData.absoluteFloor.toLocaleString()}</span></div>
                               </div>
-                              {aiAdvisorData.risks.map((risk, idx) => (
-                                <div key={idx} className="text-[10px] text-slate-300 leading-snug flex gap-1.5">
-                                  <span className="text-rose-400 shrink-0">•</span>
-                                  <span>{risk}</span>
-                                </div>
-                              ))}
+                              <div>
+                                <div className="text-[9px] uppercase font-bold text-indigo-400/80">Ремонт по дефектам</div>
+                                <div className="font-mono text-rose-300">~{aiAdvisorData.repairEstimate.toLocaleString()} ₽</div>
+                              </div>
                             </div>
-                          )}
+                            <div className="text-[9px] text-slate-400 leading-snug pt-2">
+                              Осталось аргументов: {aiAdvisorData.unusedCount}. Потенциал снижения цены: ~{aiAdvisorData.potentialDiscount.toLocaleString()} ₽.
+                            </div>
+                            {aiAdvisorData.risks?.length > 0 && (
+                              <div className="pt-2 space-y-1">
+                                <div className="text-[10px] font-bold text-rose-300 flex items-center gap-1">
+                                  <i className="fa-solid fa-triangle-exclamation"></i> Риски и аргументы
+                                </div>
+                                {aiAdvisorData.risks.map((risk, idx) => (
+                                  <div key={idx} className="text-[10px] text-slate-300 leading-snug flex gap-1.5">
+                                    <span className="text-rose-400 shrink-0">•</span>
+                                    <span>{risk}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </details>
                         </div>
                       )}
 
@@ -34915,7 +34963,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                           )}
                           {(targetCar.mods?.hasWheels || targetCar.mods?.hasSub || targetCar.mods?.hasCoolPlate) && (
                             <div className="bg-amber-500 text-slate-950 text-[9px] font-black uppercase px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                              <i className="fa-solid fa-gem"></i> Дорогие ништяки
+                              <i className="fa-solid fa-gem"></i> Дорогое допоборудование
                             </div>
                           )}
                         </div>
@@ -35192,7 +35240,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                             <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-bold">
                               <i className="fa-solid fa-wrench"></i>
                             </div>
-                            <h4 className="text-sm font-black text-white">Верстак: снятие ништяков</h4>
+                            <h4 className="text-sm font-black text-white">Верстак: снятие деталей</h4>
                           </div>
                           <span className="text-[10px] text-slate-400">Демонтаж в гараже</span>
                         </div>
@@ -42118,7 +42166,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                                   <CarVector car={garageAuctionResult.car} svg={garageAuctionResult.car.svg} color={garageAuctionResult.car.color} className="w-full h-full drop-shadow-md" />
                                   {garageAuctionResult.car.mods?.hasWheels && (
                                     <div className="absolute top-1.5 right-1.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[8px] font-bold px-1.5 py-0.5 rounded-full">
-                                      ⭐ Ништяки
+                                      ⭐ Допоборудование
                                     </div>
                                   )}
                                   <div className="absolute bottom-1 left-2 text-[8px] font-mono text-slate-400">
@@ -42282,7 +42330,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                         </div>
                         {dealShareModal.eggBonus > 0 && (
                           <div className="text-[10px] font-mono text-emerald-400/70 text-right">
-                            в т.ч. ништяк: +{dealShareModal.eggBonus.toLocaleString()} ₽ (входит в сумму продажи)
+                            в т.ч. допоборудование: +{dealShareModal.eggBonus.toLocaleString()} ₽ (входит в сумму продажи)
                           </div>
                         )}
                       </div>
