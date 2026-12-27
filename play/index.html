@@ -10354,7 +10354,7 @@
         {
           type: 'paint',
           title: 'Замер ЛКП толщиномером',
-          desc: 'Хозяин клянётся, что кузов в родной краске. Проверьте толщиномером крылья, двери и капот на вторичный окрас и шпатлёвку.',
+          desc: 'Проверьте толщиномером крылья, двери и капот — хозяин утверждает, что кузов в родной краске.',
           toolReq: 'Толщиномер или дефектоскопия',
           price: 2400 + Math.floor(Math.random() * 9) * 100,
           icon: 'fa-ruler-combined',
@@ -10368,8 +10368,8 @@
         },
         {
           type: 'scanner',
-          title: 'Компьютерная диагностика ЭБУ',
-          desc: 'На приборке периодически моргает Check Engine. Считайте ошибки ДВС сканером и сверьте реальный пробег по блокам.',
+          title: 'Диагностика ЭБУ',
+          desc: 'На приборке периодически горит Check Engine. Считайте ошибки и сверьте пробег с блоками.',
           toolReq: 'OBD-II сканер (ELM или Launch)',
           price: 3400 + Math.floor(Math.random() * 11) * 100,
           icon: 'fa-microchip',
@@ -10384,7 +10384,7 @@
         {
           type: 'legal',
           title: 'Проверка баз и залогов',
-          desc: 'Цена на 25% ниже рынка. Срочно пробейте VIN по базам ГИБДД, ФССП и реестру залогов нотариата перед задатком!',
+          desc: 'Цена ниже рынка на 25%. Проверьте VIN по базам ГИБДД, ФССП и залогов.',
           toolReq: 'Базы данных / Смартфон',
           price: 2100 + Math.floor(Math.random() * 7) * 100,
           icon: 'fa-file-shield',
@@ -10399,7 +10399,7 @@
         {
           type: 'complex',
           title: 'Комплексный осмотр под ключ',
-          desc: 'Я из другого города, не успеваю сам. Нужен полный выездной осмотр: проверить кузов, прочитать ошибки и пробить документы.',
+          desc: 'Нужен выездной осмотр: проверить кузов, ошибки сканером и документы.',
           toolReq: 'Толщиномер + Сканер + Базы',
           price: 4600 + Math.floor(Math.random() * 6) * 100,
           icon: 'fa-clipboard-check',
@@ -21770,7 +21770,11 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           });
         }
 
-        setPushToast({ title, desc, id: toastId, category, important: isImportant });
+        // Всплывающая плашка показывает короткую суть; полный текст остаётся в истории уведомлений.
+        const toastDesc = typeof desc === 'string' && desc.length > 80
+          ? desc.slice(0, 77).trimEnd() + '…'
+          : (desc || '');
+        setPushToast({ title, desc: toastDesc, id: toastId, category, important: isImportant });
         if (pushToastTimerRef.current) clearTimeout(pushToastTimerRef.current);
         pushToastTimerRef.current = setTimeout(
           () => setPushToast(null),
