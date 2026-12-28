@@ -17151,6 +17151,8 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
             <>
               <i data-winter-preview-part="ornament" className="fa-solid fa-tree absolute right-4 top-10 text-2xl pointer-events-none" style={{ color: '#6ee7b7' }} aria-hidden="true"></i>
               <i data-winter-preview-part="ornament" className="fa-solid fa-gift absolute left-4 top-12 text-lg pointer-events-none" style={{ color: '#fda4af' }} aria-hidden="true"></i>
+              <i className="fa-solid fa-car-side absolute text-xs pointer-events-none" style={{ left: '20px', top: '28px', color: '#7dd3fc' }} aria-hidden="true"></i>
+              <i className="fa-solid fa-tag absolute text-[10px] pointer-events-none" style={{ right: '20px', top: '72px', color: '#fcd34d' }} aria-hidden="true"></i>
             </>
           )}
           <div
@@ -17283,6 +17285,60 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
           </svg>
           <svg className="absolute right-[24%] top-[47%] w-2 h-2 pointer-events-none" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ opacity: 0.5 }}>
             <path d="M8 0 L9.8 6.2 L16 8 L9.8 9.8 L8 16 L6.2 9.8 L0 8 L6.2 6.2 Z" fill="#bfdbfe" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 76 46" fill="none" aria-hidden="true" style={{ left: '5%', top: '41%', width: 'clamp(46px, 14vw, 64px)', height: 'clamp(28px, 8.5vw, 39px)', opacity: 0.72 }}>
+            <ellipse cx="38" cy="42" rx="32" ry="2.6" fill="#020617" opacity="0.28" />
+            <path d="M8 31 Q9 27 15 26 L21 16 Q23 13 27 13 H43 Q47 13 50 16 L57 26 L67 29 Q72 30 72 35 V39 Q72 41 69 41 H9 Q7 39 8 31 Z" fill="#3b82f6" />
+            <path d="M23 25 L27 17 H42 Q45 17 47 20 L52 25 Z" fill="#0f172a" />
+            <path d="M22 25 H53" stroke="#93c5fd" strokeWidth="1.2" opacity="0.7" />
+            <path d="M14 27 H66" stroke="#1d4ed8" strokeWidth="1" opacity="0.5" />
+            <circle cx="21" cy="39" r="6" fill="#0f172a" /><circle cx="21" cy="39" r="2.4" fill="#cbd5e1" />
+            <circle cx="56" cy="39" r="6" fill="#0f172a" /><circle cx="56" cy="39" r="2.4" fill="#cbd5e1" />
+            <circle cx="68" cy="32" r="2" fill="#fde68a" />
+            <path d="M15 15 Q20 10 27 12 Q31 9 36 11 Q41 8 47 12 Q51 13 53 17 Q48 14 43 16 Q38 12 33 15 Q28 12 23 16 Q19 13 15 15 Z" fill="#f8fafc" opacity="0.94" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 44 60" fill="none" aria-hidden="true" style={{ right: '26%', top: '43%', width: 'clamp(28px, 8vw, 36px)', height: 'clamp(38px, 10.9vw, 49px)', opacity: 0.68 }}>
+            <path d="M25 2 C22 8 20 12 20 17" stroke="#f8fafc" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+            <g transform="rotate(-14 22 34)">
+              <path d="M7 21 L23 12 L39 21 L38 42 Q38 46 34 48 L13 53 Q8 54 7 48 Z" fill="#facc15" stroke="#b45309" strokeWidth="1.2" />
+              <circle cx="30" cy="22" r="2.5" fill="#0f172a" />
+              <text x="22" y="40" textAnchor="middle" fontSize="10" fontWeight="900" fill="#422006" fontFamily="Inter, sans-serif">−15%</text>
+              <path d="M8 18 Q12 13 18 14 L24 10 L28 12 L22 18 Q16 16 12 20 Z" fill="#f8fafc" />
+            </g>
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 40 56" fill="none" aria-hidden="true" style={{ left: '31%', top: '47%', width: 'clamp(22px, 6vw, 28px)', height: 'clamp(31px, 8.4vw, 39px)', opacity: 0.68 }}>
+            <ellipse cx="20" cy="51" rx="15" ry="3" fill="#020617" opacity="0.28" />
+            <path d="M18 8 Q20 3 22 8 L31 47 H9 Z" fill="#f97316" />
+            <path d="M14 22 H26 M11 34 H29" stroke="#f8fafc" strokeWidth="4" />
+            <path d="M9 47 H31 L35 53 H5 Z" fill="#ea580c" />
+            <path d="M16 8 Q19 4 22 7 Q25 5 27 10 L25 12 Q21 9 18 11 Q16 10 16 8 Z" fill="#f8fafc" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 64 38" fill="none" aria-hidden="true" style={{ left: '15%', top: '46%', width: 'clamp(30px, 9vw, 40px)', height: 'clamp(18px, 5.35vw, 24px)', opacity: 0.64, transform: 'rotate(-18deg)' }}>
+            <circle cx="28" cy="12" r="7" stroke="#fcd34d" strokeWidth="3.5" />
+            <path d="M33 16 L54 31 M47 27 L50 22 M52 30 L55 25" stroke="#fcd34d" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M20 7 Q25 3 32 5 Q36 5 37 9 Q32 7 28 9 Q24 8 20 10 Z" fill="#f8fafc" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 44 52" fill="none" aria-hidden="true" style={{ left: '3%', top: '54%', width: 'clamp(26px, 7.5vw, 32px)', height: 'clamp(31px, 8.85vw, 38px)', opacity: 0.68 }}>
+            <rect x="8" y="14" width="26" height="31" rx="4" fill="#dc2626" />
+            <rect x="10" y="8" width="17" height="7" rx="2" fill="#b91c1c" />
+            <path d="M25 13 L33 6 L37 9 L30 17 Z" fill="#b91c1c" />
+            <path d="M30 9 L36 3" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" />
+            <path d="M11 28 H31 M11 34 H31" stroke="#fbbf24" strokeWidth="2.5" />
+            <path d="M9 14 Q11 9 17 10 L22 8 L27 11 Q31 11 33 14 L30 15 Q25 12 19 13 Q14 12 11 16 Z" fill="#f8fafc" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 56 56" fill="none" aria-hidden="true" style={{ right: '8%', top: '54%', width: 'clamp(36px, 10vw, 44px)', height: 'clamp(36px, 10vw, 44px)', opacity: 0.68 }}>
+            <circle cx="28" cy="30" r="21" stroke="#334155" strokeWidth="7" />
+            <circle cx="28" cy="30" r="21" stroke="#0f172a" strokeWidth="1.5" opacity="0.5" />
+            <circle cx="28" cy="30" r="6" fill="#94a3b8" />
+            <path d="M10 30 H22 M34 30 H46 M28 34 V48" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
+            <path d="M9 19 Q13 8 25 7 Q37 6 45 15 Q49 19 50 23 Q44 14 36 12 Q25 9 17 14 Q12 17 9 22 Z" fill="#f8fafc" opacity="0.94" />
+          </svg>
+          <svg className="absolute pointer-events-none" viewBox="0 0 44 44" fill="none" aria-hidden="true" style={{ right: '26%', top: '56%', width: 'clamp(28px, 8vw, 36px)', height: 'clamp(28px, 8vw, 36px)', opacity: 0.64 }}>
+            <ellipse cx="20" cy="35" rx="14" ry="4.5" fill="#d97706" stroke="#fbbf24" strokeWidth="1.5" />
+            <ellipse cx="20" cy="30" rx="14" ry="4.5" fill="#d97706" stroke="#fbbf24" strokeWidth="1.5" />
+            <ellipse cx="20" cy="25" rx="14" ry="4.5" fill="#f59e0b" stroke="#fde68a" strokeWidth="1.5" />
+            <text x="20" y="28" textAnchor="middle" fontSize="9" fontWeight="900" fill="#78350f" fontFamily="Inter, sans-serif">₽</text>
+            <path d="M7 22 Q10 16 17 17 Q21 14 27 17 Q32 17 33 22 Q28 19 23 21 Q18 18 13 21 Q10 20 7 22 Z" fill="#f8fafc" />
           </svg>
         </div>
       );
@@ -39972,7 +40028,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       {[
                         { key: 'lights', title: 'Гирлянды', hint: 'Цветные огоньки на праздничных элементах' },
                         { key: 'snow', title: 'Снег', hint: 'Снежинки в зимнем оформлении' },
-                        { key: 'ornaments', title: 'Новогодние украшения', hint: 'Ёлка, подарки и другие праздничные детали' },
+            { key: 'ornaments', title: 'Новогодние украшения', hint: 'Ёлка, машинка, подарки и другие зимние детали' },
                         { key: 'buttonCaps', title: 'Снежные шапки на кнопках', hint: 'Светлые «снежные» верхушки кнопок' },
                         { key: 'hideInDiagnostics', title: 'Скрывать декор в диагностике', hint: 'Не украшать экраны и отчёты диагностики' }
                       ].map((item, index) => {
