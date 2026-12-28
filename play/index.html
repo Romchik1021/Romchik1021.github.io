@@ -39664,31 +39664,9 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       <span>Сохранения и бэкап</span>
                     </div>
                     <p className="text-[10px] text-slate-400 leading-relaxed">
-                      Сохраните автопарк и баланс в виде зашифрованного текстового кода, чтобы не потерять прогресс при очистке кэша или перенести его на другой смартфон.
+                      Сохраните автопарк и баланс в файл, чтобы не потерять прогресс при очистке кэша или перенести его на другой смартфон.
                     </p>
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleExportSave}
-                        className="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 border border-sky-500/40 text-sky-300 rounded-xl text-xs font-bold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-sm settings-backup-export"
-                      >
-                        <i className="fa-solid fa-file-export"></i>
-                        <span>Экспорт сейва</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfx.playTap();
-                          setImportSaveCode('');
-                          setImportSaveModalOpen(true);
-                        }}
-                        className="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-xl text-xs font-bold transition active:scale-95 flex items-center justify-center gap-1.5 settings-backup-import"
-                      >
-                        <i className="fa-solid fa-file-import"></i>
-                        <span>Импорт сейва</span>
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={handleExportSaveFile}
@@ -39707,7 +39685,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       </button>
                     </div>
                     <p className="text-[9px] text-emerald-500/80 leading-snug">
-                      Файл удобнее для переноса: его можно отправить в Telegram как документ и открыть на другом телефоне.
+                      Файл можно отправить в Telegram как документ и открыть на другом телефоне.
                     </p>
                   </section>
 
