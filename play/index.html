@@ -2321,6 +2321,10 @@
       transform: translateX(-50%);
     }
 
+    .winter-tree-bulb {
+      animation: winter-lamp-breathe var(--lamp-duration, 5s) ease-in-out var(--lamp-delay, 0s) infinite;
+    }
+
     @keyframes winter-lamp-breathe {
       0%,
       100% {
@@ -2453,7 +2457,10 @@
 
     .reduced-motion .winter-garland-bulb,
     .power-save-mode .winter-garland-bulb,
-    html.low-end .winter-garland-bulb {
+    html.low-end .winter-garland-bulb,
+    .reduced-motion .winter-tree-bulb,
+    .power-save-mode .winter-tree-bulb,
+    html.low-end .winter-tree-bulb {
       animation: none !important;
       opacity: 0.88 !important;
     }
@@ -2466,7 +2473,8 @@
         will-change: auto !important;
       }
 
-      .winter-garland-bulb {
+      .winter-garland-bulb,
+      .winter-tree-bulb {
         animation: none !important;
         opacity: 0.88 !important;
       }
@@ -17384,6 +17392,117 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
 
     const WinterDecorContext = React.createContext({ snow: false, lights: false, ornaments: false, buttonCaps: false });
 
+    function WinterTreeScene() {
+      const decor = React.useContext(WinterDecorContext);
+      if (!decor || !decor.ornaments) return null;
+      const bulbs = [
+        [92, 90, '#fca5a5'], [105, 86, '#fcd34d'], [120, 83, '#7dd3fc'], [134, 87, '#f9a8d4'], [148, 90, '#86efac'],
+        [76, 154, '#c4b5fd'], [89, 161, '#fcd34d'], [103, 156, '#7dd3fc'], [120, 152, '#fca5a5'], [137, 156, '#f9a8d4'], [152, 161, '#86efac'], [166, 154, '#fcd34d'],
+        [58, 221, '#fca5a5'], [74, 231, '#fcd34d'], [91, 225, '#86efac'], [108, 233, '#7dd3fc'], [125, 225, '#f9a8d4'], [142, 233, '#fcd34d'], [159, 224, '#86efac'], [176, 227, '#fca5a5']
+      ];
+      const baubles = [
+        [111, 60, 3.4, '#f87171'], [139, 69, 3.6, '#fbbf24'], [88, 91, 3.2, '#f472b6'], [158, 96, 3.4, '#60a5fa'],
+        [113, 119, 3.5, '#fbbf24'], [132, 124, 4, '#f87171'], [96, 144, 3.5, '#93c5fd'], [118, 150, 4, '#c084fc'], [139, 146, 3.5, '#f472b6'],
+        [120, 180, 4.2, '#fbbf24'], [88, 188, 3.6, '#60a5fa'], [140, 193, 3.8, '#f87171'], [106, 207, 3.6, '#f472b6'], [150, 222, 3.5, '#93c5fd'], [100, 235, 3.4, '#fbbf24'], [126, 228, 3.8, '#c084fc']
+      ];
+      return (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true" data-winter-effect="ornaments" data-winter-scene="home-tree">
+          <svg className="absolute pointer-events-none" viewBox="0 0 240 360" fill="none" aria-hidden="true" style={{ right: '5%', bottom: '29%', width: 'clamp(124px, 34vw, 176px)', height: 'clamp(186px, 51vw, 264px)', opacity: 0.86 }}>
+            <ellipse cx="120" cy="337" rx="86" ry="9" fill="#020617" opacity="0.22" />
+            <ellipse cx="120" cy="338" rx="76" ry="6" fill="#e2e8f0" opacity="0.3" />
+            <rect x="108" y="285" width="24" height="36" rx="5" fill="#8b5e3c" />
+            <path d="M112 298 Q120 303 128 298" stroke="#5f3f2a" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+            <path d="M120 31 C107 55 93 80 70 110 Q84 104 91 109 Q100 103 108 108 Q116 104 120 107 Q128 104 136 108 Q145 104 153 109 Q162 104 171 110 C146 80 133 55 120 31 Z" fill="#236b58" />
+            <path d="M120 86 C105 119 86 148 55 177 Q72 169 83 175 Q96 167 108 173 Q115 169 120 171 Q126 169 133 173 Q145 167 157 175 Q169 169 185 177 C154 148 135 119 120 86 Z" fill="#2b7e69" />
+            <path d="M120 143 C102 181 75 219 36 252 Q58 243 74 249 Q93 240 108 247 Q115 243 120 246 Q126 243 133 247 Q148 240 166 249 Q183 243 204 252 C165 219 138 181 120 143 Z" fill="#318d76" />
+            <path d="M120 45 L101 94 M120 105 L92 162 M120 164 L82 228" stroke="#1b5b4b" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
+            <path d="M77 107 Q91 101 101 107 Q112 101 120 106 Q130 101 141 107 Q152 102 163 107" stroke="#e2f3ff" strokeWidth="2.6" strokeLinecap="round" opacity="0.88" />
+            <path d="M57 176 Q73 168 85 174 Q98 166 110 172 Q120 166 131 172 Q145 166 157 174 Q171 168 183 176" stroke="#e2f3ff" strokeWidth="2.6" strokeLinecap="round" opacity="0.88" />
+            <path d="M39 251 Q60 242 76 248 Q94 239 110 246 Q120 239 131 246 Q150 239 166 248 Q184 241 201 251" stroke="#e2f3ff" strokeWidth="2.8" strokeLinecap="round" opacity="0.9" />
+            <circle cx="120" cy="21" r="17" fill="#f6d37a" opacity="0.12" />
+            <path d="M120 5 L125.5 16.5 L138 18.2 L129 27 L131 39.5 L120 33.5 L109 39.5 L111 27 L102 18.2 L114.5 16.5 Z" fill="#f6d37a" />
+            {baubles.map(([cx, cy, r, color], index) => (
+              <g key={`bauble-${index}`}>
+                <circle cx={cx} cy={cy} r={r} fill={color} />
+                <circle cx={cx - r * 0.3} cy={cy - r * 0.35} r={r * 0.3} fill="#ffffff" opacity="0.55" />
+              </g>
+            ))}
+            {/* Тематические игрушки на ветвях */}
+            <path d="M86 102 V117" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(68 115) scale(0.44) rotate(-8)">
+              <ellipse cx="38" cy="42" rx="32" ry="2.6" fill="#020617" opacity="0.25" />
+              <path d="M8 31 Q9 27 15 26 L21 16 Q23 13 27 13 H43 Q47 13 50 16 L57 26 L67 29 Q72 30 72 35 V39 Q72 41 69 41 H9 Q7 39 8 31 Z" fill="#60a5fa" />
+              <path d="M23 25 L27 17 H42 Q45 17 47 20 L52 25 Z" fill="#0f172a" />
+              <circle cx="21" cy="39" r="6" fill="#0f172a" /><circle cx="56" cy="39" r="6" fill="#0f172a" />
+              <circle cx="21" cy="39" r="2.4" fill="#cbd5e1" /><circle cx="56" cy="39" r="2.4" fill="#cbd5e1" />
+              <path d="M15 15 Q20 10 27 12 Q31 9 36 11 Q41 8 47 12 Q51 13 53 17 Q48 14 43 16 Q38 12 33 15 Q28 12 23 16 Q19 13 15 15 Z" fill="#f8fafc" />
+            </g>
+            <path d="M167 102 V116" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(153 112) scale(0.6) rotate(5 22 34)">
+              <path d="M7 21 L23 12 L39 21 L38 42 Q38 46 34 48 L13 53 Q8 54 7 48 Z" fill="#facc15" stroke="#b45309" strokeWidth="1.3" />
+              <circle cx="30" cy="22" r="2.5" fill="#0f172a" />
+              <text x="22" y="41" textAnchor="middle" fontSize="11" fontWeight="900" fill="#422006" fontFamily="Inter, sans-serif">−15%</text>
+            </g>
+            <path d="M64 154 V174" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(47 171) scale(0.62)">
+              <circle cx="28" cy="30" r="21" stroke="#334155" strokeWidth="7" />
+              <circle cx="28" cy="30" r="21" stroke="#0f172a" strokeWidth="1.5" opacity="0.5" />
+              <circle cx="28" cy="30" r="6" fill="#94a3b8" />
+              <path d="M10 30 H22 M34 30 H46 M28 34 V48" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
+              <path d="M9 19 Q13 8 25 7 Q37 6 45 15 Q49 19 50 23 Q44 14 36 12 Q25 9 17 14 Q12 17 9 22 Z" fill="#f8fafc" />
+            </g>
+            <path d="M171 166 V182" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(159 181) scale(0.6)">
+              <path d="M18 8 Q20 3 22 8 L31 47 H9 Z" fill="#f97316" />
+              <path d="M14 22 H26 M11 34 H29" stroke="#f8fafc" strokeWidth="4" />
+              <path d="M9 47 H31 L35 53 H5 Z" fill="#ea580c" />
+              <path d="M16 8 Q19 4 22 7 Q25 5 27 10 L25 12 Q21 9 18 11 Q16 10 16 8 Z" fill="#f8fafc" />
+            </g>
+            <path d="M74 202 V213" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(60 213) rotate(-18 28 12) scale(0.66)">
+              <circle cx="28" cy="12" r="7" stroke="#fcd34d" strokeWidth="3.5" />
+              <path d="M33 16 L54 31 M47 27 L50 22 M52 30 L55 25" stroke="#fcd34d" strokeWidth="3.5" strokeLinecap="round" />
+            </g>
+            <path d="M159 225 V234" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(146 233) scale(0.6)">
+              <rect x="8" y="14" width="26" height="31" rx="4" fill="#dc2626" />
+              <rect x="10" y="8" width="17" height="7" rx="2" fill="#b91c1c" />
+              <path d="M25 13 L33 6 L37 9 L30 17 Z" fill="#b91c1c" />
+              <path d="M30 9 L36 3" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" />
+              <path d="M11 28 H31 M11 34 H31" stroke="#fbbf24" strokeWidth="2.5" />
+              <path d="M9 14 Q11 9 17 10 L22 8 L27 11 Q31 11 33 14 L30 15 Q25 12 19 13 Q14 12 11 16 Z" fill="#f8fafc" />
+            </g>
+            <path d="M72 249 V264" stroke="#f4d18b" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+            <g transform="translate(58 260) scale(0.72)">
+              <ellipse cx="20" cy="35" rx="14" ry="4.5" fill="#d97706" stroke="#fbbf24" strokeWidth="1.5" />
+              <ellipse cx="20" cy="30" rx="14" ry="4.5" fill="#d97706" stroke="#fbbf24" strokeWidth="1.5" />
+              <ellipse cx="20" cy="25" rx="14" ry="4.5" fill="#f59e0b" stroke="#fde68a" strokeWidth="1.5" />
+              <text x="20" y="28" textAnchor="middle" fontSize="9" fontWeight="900" fill="#78350f" fontFamily="Inter, sans-serif">₽</text>
+            </g>
+            {decor.lights && (
+              <g data-winter-effect="tree-garland">
+                <path d="M82 76 Q98 103 110 79 Q120 100 130 79 Q144 103 158 76 M68 144 Q94 178 110 148 Q126 178 150 148 Q166 162 176 142 M46 214 Q76 248 96 218 Q118 252 138 220 Q160 250 192 214" stroke="#e7c37a" strokeWidth="1.4" strokeLinecap="round" opacity="0.72" />
+                {bulbs.map(([cx, cy, color], index) => (
+                  <g key={`light-${index}`}>
+                    <circle cx={cx} cy={cy} r="7" fill={color} opacity="0.14" />
+                    <circle className="winter-tree-bulb" data-winter-effect="tree-bulb" cx={cx} cy={cy} r="4" fill={color} style={{ animationDelay: `${-0.35 * (index % 7)}s`, animationDuration: `${4.6 + (index % 5) * 0.35}s` }} />
+                    <circle cx={cx - 1} cy={cy - 1} r="1.2" fill="#ffffff" opacity="0.65" />
+                  </g>
+                ))}
+              </g>
+            )}
+            <g transform="translate(103 294) scale(0.78)">
+              <rect x="15" y="27" width="36" height="29" rx="4" fill="#7f2f38" />
+              <rect x="10" y="20" width="46" height="12" rx="3" fill="#a33a45" />
+              <rect x="29" y="20" width="6" height="36" fill="#e7b85c" />
+              <path d="M32 20 C25 19 20 14 22 9 C25 4 31 10 32 20 Z" stroke="#f2c66d" strokeWidth="2.5" />
+              <path d="M32 20 C39 19 44 14 42 9 C39 4 33 10 32 20 Z" stroke="#f2c66d" strokeWidth="2.5" />
+            </g>
+          </svg>
+        </div>
+      );
+    }
+
     function WinterModalBackdrop({ foregroundSnow = false }) {
       const decor = React.useContext(WinterDecorContext);
       if (!decor || (!decor.snow && !decor.lights && !decor.ornaments)) return null;
@@ -31934,7 +32053,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
                       <path d="M 10 380 Q 180 355 360 405" stroke="#d97706" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
                       <path d="M 0 480 Q 160 470 360 510" stroke="#0284c7" strokeWidth="1" strokeDasharray="4 4" opacity="0.35" />
                     </svg>
-                    {winterOrnamentsVisible && <WinterOrnaments />}
+                    {winterOrnamentsVisible && <WinterTreeScene />}
                   </div>
 
                   {/* ОСНОВНОЙ ИНТЕРФЕЙС (ПОВЕРХ ОБОЕВ Z-10) */}
