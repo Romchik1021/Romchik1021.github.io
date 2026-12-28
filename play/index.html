@@ -16,6 +16,44 @@
       // console.error оставляем активным для фиксации критических сбоев сохранения
     }
   </script>
+  <script>
+    // Yandex Games SDK: в архиве Яндекс Игр /sdk.js отдаёт платформа; на обычном сайте его нет — тихо пропускаем.
+    (function () {
+      var resolveSdk;
+      window.__ygSdkPromise = new Promise(function (resolve) { resolveSdk = resolve; });
+      window.__ygSdkPresent = false;
+      if (window.ReactNativeWebView || typeof document === 'undefined') {
+        resolveSdk(null);
+      } else {
+        var settled = false;
+        var finish = function (ysdk) { if (settled) return; settled = true; resolveSdk(ysdk || null); };
+        var script = document.createElement('script');
+        script.src = '/sdk.js';
+        script.async = true;
+        script.onload = function () {
+          window.__ygSdkPresent = true;
+          if (!window.YaGames || typeof window.YaGames.init !== 'function') { finish(null); return; }
+          try {
+            window.YaGames.init().then(function (ysdk) { finish(ysdk || null); }).catch(function () { finish(null); });
+          } catch (e) { finish(null); }
+        };
+        script.onerror = function () { finish(null); };
+        (document.head || document.documentElement).appendChild(script);
+        setTimeout(function () { finish(null); }, 10000);
+      }
+      window.__ygReportGameReady = function () {
+        if (window.__ygReadyReported) return;
+        window.__ygReadyReported = true;
+        setTimeout(function () {
+          window.__ygSdkPromise.then(function (ysdk) {
+            if (!ysdk) return;
+            try { ysdk.features?.LoadingAPI?.ready?.(); } catch (e) { }
+            try { ysdk.features?.GameplayAPI?.start?.(); } catch (e) { }
+          }).catch(function () { });
+        }, 1000);
+      };
+    })();
+  </script>
   <script src="vendor/tailwind.js"></script>
   <script src="vendor/html2canvas.min.js"></script>
   <script src="vendor/react.production.min.js"></script>
@@ -5330,7 +5368,9 @@
       window.addEventListener('touchstart', unlockAudio, { passive: true });
       window.addEventListener('keydown', unlockAudio);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && sfx.ctx && sfx.ctx.state === 'suspended') {
+        if (document.hidden) {
+          if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => { });
+        } else if (sfx.ctx && sfx.ctx.state === 'suspended') {
           sfx.ctx.resume().catch(() => { });
         }
       });
@@ -5848,6 +5888,58 @@
             } catch (e) { done(reject, e); }
           });
         } catch (e) { done(reject, e); }
+      });
+    }
+
+    // Yandex Games: rewarded-видео идёт только через SDK платформы (не через РСЯ-блоки).
+    function showYandexGamesRewardedAd(ysdk, placement) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let rewarded = false;
+        let timeoutId = null;
+        const finish = (fn, value) => {
+          if (settled) return;
+          settled = true;
+          if (timeoutId) clearTimeout(timeoutId);
+          fn(value);
+        };
+        const pauseGameAudio = () => {
+          try { if (sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => { }); } catch (e) { }
+        };
+        const resumeGameAudio = () => {
+          try { if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume().catch(() => { }); } catch (e) { }
+        };
+        const resumeGameplay = () => {
+          resumeGameAudio();
+          try { ysdk.features?.GameplayAPI?.start?.(); } catch (e) { }
+        };
+        try { ysdk.features?.GameplayAPI?.stop?.(); } catch (e) { }
+        pauseGameAudio();
+        timeoutId = setTimeout(() => {
+          resumeGameplay();
+          finish(reject, new Error('yandex_ad_timeout'));
+        }, 180000);
+        try {
+          ysdk.adv.showRewardedVideo({
+            callbacks: {
+              onRewarded: () => {
+                rewarded = true;
+                finish(resolve, true);
+              },
+              onClose: () => {
+                resumeGameplay();
+                if (!rewarded) finish(reject, new Error('reward_not_earned'));
+              },
+              onError: (error) => {
+                resumeGameplay();
+                finish(reject, error instanceof Error ? error : new Error('yandex_ad_error'));
+              }
+            }
+          });
+        } catch (e) {
+          resumeGameplay();
+          finish(reject, e);
+        }
       });
     }
 
@@ -17546,6 +17638,7 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
       useEffect(() => {
         const frame = requestAnimationFrame(() => {
           try { window.__dismissGameSplash?.(); } catch (e) { }
+          try { window.__ygReportGameReady?.(); } catch (e) { }
         });
         return () => cancelAnimationFrame(frame);
       }, []);
@@ -20764,17 +20857,33 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
       const requestRewardedAd = (placement) => new Promise((resolve, reject) => {
         trackAnalyticsEvent('ad_requested', { placement: String(placement) });
         if (!window.ReactNativeWebView) {
-          // Веб-ветка (сайт/PWA на iPhone): rewarded-блоки РСЯ для сайтов
-          if (!isWebAdsConfigured(placement)) {
-            reject(new Error('no_native_ads'));
+          const startWebFallback = () => {
+            // Обычный сайт/PWA: rewarded-блоки РСЯ для сайтов
+            if (!isWebAdsConfigured(placement)) {
+              reject(new Error('no_native_ads'));
+              return;
+            }
+            ensureWebAdsSdk();
+            const timeout = setTimeout(() => reject(new Error('ad_timeout')), 180000);
+            showWebRewardedAd(placement).then(
+              (v) => { clearTimeout(timeout); resolve(v); },
+              (e) => { clearTimeout(timeout); reject(e); }
+            );
+          };
+          // В архиве Яндекс Игр /sdk.js отдаёт платформа; РСЯ-блоки там запрещены.
+          if (window.__ygSdkPromise) {
+            window.__ygSdkPromise.then((ysdk) => {
+              if (ysdk) {
+                showYandexGamesRewardedAd(ysdk, placement).then(resolve, reject);
+              } else if (window.__ygSdkPresent) {
+                reject(new Error('yandex_sdk_unavailable'));
+              } else {
+                startWebFallback();
+              }
+            }, () => startWebFallback());
             return;
           }
-          ensureWebAdsSdk();
-          const timeout = setTimeout(() => reject(new Error('ad_timeout')), 180000);
-          showWebRewardedAd(placement).then(
-            (v) => { clearTimeout(timeout); resolve(v); },
-            (e) => { clearTimeout(timeout); reject(e); }
-          );
+          startWebFallback();
           return;
         }
         const requestId = `ad_${++adRequestSeqRef.current}_${Date.now()}`;
@@ -20799,8 +20908,16 @@ function CompressionGameModal({ game, onClose, onDraft, onComplete, onJumpStart,
 
       const preloadRewardedAd = (placement) => {
         if (!window.ReactNativeWebView) {
-          // В браузере «предзагрузка» — это прогрев SDK РСЯ, сам блок рендерится по клику
-          if (isWebAdsConfigured(placement)) ensureWebAdsSdk();
+          // В Яндекс Играх SDK сам готовит rewarded; на обычном сайте прогреваем РСЯ.
+          const warmLegacyWebAds = () => {
+            if (window.__ygSdkPresent) return;
+            if (isWebAdsConfigured(placement)) ensureWebAdsSdk();
+          };
+          if (window.__ygSdkPromise) {
+            window.__ygSdkPromise.then((ysdk) => { if (!ysdk) warmLegacyWebAds(); }, () => warmLegacyWebAds());
+          } else {
+            warmLegacyWebAds();
+          }
           return;
         }
         try {
