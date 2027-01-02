@@ -85,7 +85,7 @@ function star(x,y,z,active){
  })
 }
 function rewardCard(){
- const lines=[['Клиенты',g.done],['Выдано товаров',g.packed],['Возвраты',g.returns],['Ошибки',g.errors],['Зарплата',g.pay+' ₽'],['Премия','+'+g.bonus+' ₽']]
+ const lines=[['Клиенты / товары / возвраты',g.done+' / '+g.packed+' / '+g.returns],['Ошибки (−3 п.п. за каждую)',g.errors],['Опыт','+'+(g.xpGain||0)],['Зарплата',g.pay+' ₽'],['За качество','+'+(g.service??g.bonus)+' ₽'],['Задание / филиалы',(g.daily||0)+' / '+(g.network||0)+' ₽']]
  r(49,214,322,290,'#efe5c8','',11)
  lines.forEach(([key,value],j)=>{
   let y=239+37*j

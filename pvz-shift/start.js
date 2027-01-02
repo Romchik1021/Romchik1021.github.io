@@ -53,7 +53,7 @@ function landing(now){
  t('СМЕНА  '+String(g.shift).padStart(2,'0')+'     /     '+g.wallet+' ₽     /     ★ '+avg().toFixed(2),210,555,16,M)
  button(42,583,336,60,g.finished?'Итоги смены':g.started||g.done?'Продолжить':'Начать смену')
  button(42,663,163,50,'Тренировка',T);button(215,663,163,50,'Настройки',D)
- t('OHUENCHIK  Games     ·     0.5',210,761,12,'#89aca5')
+ button(42,729,336,43,'Карьера и задания',D);t('OHUENCHIK  Games     ·     2.0',210,790,11,M)
 }
 function goHome(){
  fromIntro=false
@@ -63,6 +63,7 @@ function goHome(){
 function homeTap(x,y){
  if(mode=='intro'){mode='home';fadeAt=performance.now();return}
  if(x<40||x>380)return
+ if(y>=729&&y<=777){openCareer();return}
  if(y>655&&y<722&&x>211){homeReturn=true;mode='settings';return}
  if(y>578&&y<650){mode=g.finished?'report':'';arrival=time}
  else if(y>655&&y<722&&x<210){save();practice=true;newShift(12)}
@@ -78,6 +79,8 @@ function fadeScreen(now){
  c.restore()
 }
 function backAction(){
+ if(mode=='career'){mode=careerFrom;return}
+ if(mode=='verify'){mode='';return}
  if(mode=='intro')homeTap(0,0)
  else if(mode=='settings'||mode=='dev')mode=homeReturn?'home':'pause'
  else if(mode=='journal')mode=journalParent

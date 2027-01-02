@@ -1,6 +1,6 @@
 (async()=>{
  const note=document.createElement('div')
- note.style.cssText='position:fixed;bottom:5%;left:50%;transform:translateX(-50%);background:#112a30;color:white;padding:10px 16px;border-radius:20px;pointer-events:none;z-index:10;font:14px Rubik,sans-serif;text-align:center;width:max-content;max-width:85%'
+ note.style.cssText='position:fixed;top:10%;left:50%;transform:translateX(-50%);background:#112a30;color:white;padding:10px 16px;border-radius:20px;pointer-events:none;z-index:10;font:14px Rubik,sans-serif;text-align:center;width:max-content;max-width:85%'
  document.body.append(note)
  try{
  const reg=await navigator.serviceWorker.register('./sw.js')

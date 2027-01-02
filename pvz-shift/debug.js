@@ -8,10 +8,11 @@ function debugDraw(){
  if(!dev){
  button(44,165,332,52,sound?'Звук  ·  вкл':'Звук  ·  выкл',D)
  button(44,236,332,52,'Режим разработчика  ·  '+(options.dev?'вкл':'выкл'),T)
- if(options.dev)button(44,310,332,52,'Открыть отладку')
+ button(44,310,332,52,options.dev?'Открыть отладку':'Звуки улицы  ·  '+(options.ambience===false?'выкл':'вкл'),T)
  button(44,380,332,52,options.haptic===false?'Вибрация  ·  выкл':'Вибрация  ·  вкл',D)
  t('Вверх — войти, вниз — выйти',210,476,17)
  t('Крупный товар зажмите и тяните',210,512,17)
+ levels.forEach((v,j)=>button(39+j*115,590,111,46,v,j==options.level?O:D))
  t('Удерживайте товар для осмотра',210,548,17)
  }else{
  t('Сложность · скорость снижения оценки',210,151,15)
@@ -26,10 +27,12 @@ function debugTap(x,y){
  if(x<35||x>385)return
  if(y>=670){mode=homeReturn?'home':mode=='dev'?'':'pause';return}
  if(mode=='settings'){
+ if(y>=590&&y<=640)options.level=clamp(Math.floor((x-39)/115),0,2)
  if(y>=165&&y<=220){sound=!sound;if(sound)beep()}
  if(y>=380&&y<=432){options.haptic=options.haptic===false;buzz(18)}
- if(y>=236&&y<=291){options.dev=!options.dev;if(options.dev)mode='dev';else{options.random=true;options.level=1}}
+ if(y>=236&&y<=291){options.dev=!options.dev;if(options.dev)mode='dev';else{options.random=true}}
  if(y>=310&&y<=365&&options.dev)mode='dev'
+ if(y>=310&&y<=365&&!options.dev)options.ambience=options.ambience===false
  }else{
  if(y>=170&&y<=216)options.level=clamp(Math.floor((x-39)/115),0,2)
  if(y>=230&&y<=282){

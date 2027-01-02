@@ -212,6 +212,7 @@ function pauseGame(){
  save()
 }
 function frame(now){
+ soundscape()
  requestAnimationFrame(frame)
  if(!anim&&!drag&&!peek&&!flights.length&&!impact.length&&!shakeError&&!recoil&&(time-arrival>1||mode=='home')&&now-fadeAt>350&&now-panelAt>250&&lastPanel==mode&&!(pos==9&&settle>0)&&now-prev<30)return
  if(lastPanel!=mode){panelAt=now;lastPanel=mode}
@@ -222,6 +223,7 @@ function frame(now){
   if(u>2){mode='home';fadeAt=now}
   return
  }
+ if(mode=='career'&&careerFrom=='home'){landing(now);careerPanel();return}
  if(mode=='home'||(homeReturn&&(mode=='settings'||mode=='dev'))){
   landing(now);if(mode!='home')menu();else fadeScreen(now);return
  }
@@ -231,7 +233,7 @@ function frame(now){
   if(g.event=='change'&&g.elapsed>4){g.event='';if(!ready()&&g.extra!=null){let a=g.order.find(v=>!v.got);a.i=g.extra;say('Клиент заменил товар');beep(470)}}
  
    if(g.event=='bugs'){tickInsects(dt);g.life-=dt
-   if(g.life<=0){g.elapsed+=18;say('Проверка не пройдена');g.event='';save()}
+   if(g.life<=0){mistake('Проверка не пройдена');g.elapsed+=18;say('Проверка не пройдена');g.event='';save()}
   }
   if(pos==9||peek?.box||anim?.box){
    let active=anim||peek
